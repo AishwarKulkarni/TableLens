@@ -116,6 +116,16 @@ A production-ready, multi-tenant SaaS Flutter app called **TableLens**: a QR-tri
   - Empty category: Suggests active categories with dishes.
   - Submit network error: Preserves cart in memory and offers immediate retry banner.
 
+### Full Supabase Schema & Migrations (T006 — done)
+
+- **Ready-to-run SQL migrations delivered**:
+  - `supabase/migrations/0001_initial_schema.sql`: Full DDL for 7 tables (`venues`, `profiles`, `categories`, `dishes`, `tables`, `orders`, `line_items`), secondary indexes, UUID defaults, `chk_venue_slug_format` regex constraint, `auth.users` profile auto-creation trigger, and Realtime publication configuration (`ALTER PUBLICATION supabase_realtime ADD TABLE public.orders; ALTER TABLE public.orders REPLICA IDENTITY FULL;`).
+  - `supabase/migrations/0002_rls_policies.sql`: Row-Level Security on all tables. Public can SELECT only active (`deleted_at IS NULL`) venues/categories/dishes/tables; anon can INSERT orders/line_items; authenticated venue owners have full CRUD on their venue's rows via `current_user_venue_id()`. Zero cross-tenant order leakage. Includes secure `get_order_by_id(UUID)` RPC for customer rescan lookups without table-scan vulnerability.
+  - `supabase/migrations/0003_storage.sql`: Configures public storage buckets `dish-models` (10 MB limit, GLB/USDZ MIME types) and `dish-photos` (5 MB limit, image MIME types). Enforces folder-level RLS (`{venue_id}/*`) so owners can only modify assets for their own venue.
+  - `supabase/config.toml`: Local Supabase CLI development configuration.
+  - `supabase/seed.sql`: Local development seed data with demo venue ("Demo Kitchen", `demo-kitchen`), demo owner account (`owner@demokitchen.com` / `password123`), 3 tables, 2 categories ("Starters", "Mains"), 4 dishes with prices in paise, and sample pending order for Table 1.
+  - `test/schema_validation_test.js`: 48-assertion test suite verifying migration integrity and constraints.
+
 ## Not yet specified
 
 - CI/CD pipeline design
