@@ -48,5 +48,8 @@ The authenticated user who manages a Venue via the Admin Panel. Authenticates vi
 ## Venue Slug
 A URL-safe, lowercase, hyphenated identifier for a Venue (e.g. `pizza-palace`). Used in canonical URLs (`tablelens.app/v/pizza-palace/table/1`) and as an optional subdomain (`pizza-palace.tablelens.app`). Set once at Venue creation and immutable thereafter.
 
+## Venue Theme
+The white-label visual branding configuration belonging to a Venue. Consists of a Primary Brand Accent Color (`primary_color`) and an optional Venue Logo (`logo_path`) stored in the `venue-assets` storage bucket, persisted as JSON on the `venues` table. Applied dynamically to customer-facing touchpoints (AR Viewer and Table Standees) with automatic luminance contrast guarding, while back-of-house (Kitchen Dashboard) and internal management (Admin Panel) remain standardized.
+
 ## SaaS Platform
 The TableLens system — a single hosted deployment serving all Venues. Each Venue is isolated by its Venue Slug.

@@ -74,25 +74,29 @@ class QrStandeeConfig {
     this.ctaStep1 = 'Scan with your phone camera',
     this.ctaStep2 = 'Explore dishes in 3D AR on your table',
     this.ctaStep3 = 'Send order directly to kitchen',
-  })  : canonicalUrl = TableUrlService.buildCanonicalUrl(
+  }) : canonicalUrl = TableUrlService.buildCanonicalUrl(
           venueSlug: venueSlug,
           tableNumber: tableNumber,
           baseUrl: baseUrl,
         ) {
     if (venueName.trim().isEmpty) {
-      throw ArgumentError.value(venueName, 'venueName', 'Venue name cannot be empty.');
+      throw ArgumentError.value(
+          venueName, 'venueName', 'Venue name cannot be empty.');
     }
     if (widthPx < 400) {
-      throw ArgumentError.value(widthPx, 'widthPx', 'Width must be at least 400 px.');
+      throw ArgumentError.value(
+          widthPx, 'widthPx', 'Width must be at least 400 px.');
     }
     if (heightPx < 600) {
-      throw ArgumentError.value(heightPx, 'heightPx', 'Height must be at least 600 px.');
+      throw ArgumentError.value(
+          heightPx, 'heightPx', 'Height must be at least 600 px.');
     }
     if (dpi < 72) {
       throw ArgumentError.value(dpi, 'dpi', 'DPI must be at least 72.');
     }
     if (qrSizePx <= 0 || qrSizePx >= widthPx) {
-      throw ArgumentError.value(qrSizePx, 'qrSizePx', 'QR size must be positive and fit within canvas width.');
+      throw ArgumentError.value(qrSizePx, 'qrSizePx',
+          'QR size must be positive and fit within canvas width.');
     }
   }
 
@@ -112,6 +116,6 @@ class QrStandeeConfig {
   String get tableBadgeText => 'TABLE $tableNumber';
 
   /// Printable footer text showing URL.
-  String get displayUrlText => canonicalUrl.replaceFirst(RegExp(r'^https?://'), '');
+  String get displayUrlText =>
+      canonicalUrl.replaceFirst(RegExp(r'^https?://'), '');
 }
-

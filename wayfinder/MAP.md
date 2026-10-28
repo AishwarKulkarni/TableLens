@@ -209,13 +209,57 @@ A production-ready, multi-tenant SaaS Flutter app called **TableLens**: a QR-tri
 - **Batch Export ("Download All QRs")**:
   - Primary V1 export format is print-ready **A4 PDF** ($2 \times 2$ grid, 4 A6 cards per page) with dashed trimming lines (`---`) for direct printing on standard restaurant printers via `pdf` and `printing` packages.
 
+### White-Label Customization & Per-Venue Theming (T010 — done)
+
+- **Detailed Technical Specification**: Complete spec documented in [T010](tickets/T010-white-label-theming.md).
+- **Scope & Boundaries**:
+  - v1 Light White-Label: **Primary Brand Accent Color** (`primary_color` hex) + **Venue Logo Image** (`logo_path` in `venue-assets` bucket) + Venue Name text.
+  - Deferrals to v2: Custom Google Fonts (retains system `Inter` sans-serif to prevent FOUT and QR layout shift) and arbitrary background colors (retains `#0F172A` frosted dark glass for camera-overlay AR contrast).
+- **Surface Matrix**:
+  - Applies to customer-facing AR Viewer (`/v/:slug/table/:id`) and physical 300 DPI Standee QR cards (T009).
+  - Kitchen Dashboard (`/kitchen`) and Admin Panel (`/admin/*`) strictly remain on standardized system themes for back-of-house ergonomics and operational safety.
+- **W3C Relative Luminance Guard**:
+  - Automatically computes relative luminance over `primary_color`. If luminance > 0.4, button text and icons render as charcoal `#111827`; otherwise pure white `#FFFFFF`, guaranteeing accessible contrast on all customer CTA buttons.
+- **Storage & Schema Migration (`0004_theme_and_assets.sql`)**:
+  - Public Supabase bucket `venue-assets` with 2 MB limit, `image/*` MIME constraint, and folder-level RLS (`{venue_id}/*`).
+  - `venues.theme` JSONB column stores `{"primary_color": "#HEX", "logo_path": "path"}`.
+  - Enforced by Postgres check constraint `chk_venues_theme_primary_color` (`^#[0-9A-Fa-f]{6}$`).
+- **Flutter Dynamic Theming & Fallback**:
+  - Route shell boots with default TableLens Warm Coral (`#FF5722`), transitioning smoothly once venue data hydrates.
+  - AR Viewer header renders logo constrained within `height: 40dp, max-width: 140dp` with `BoxFit.contain` and automatic text fallback.
+- **Admin Panel Settings UX (`/admin/settings`)**:
+  - 8 curated dining presets (Warm Coral, Bistro Crimson, Saffron Gold, Botanical Emerald, Rustic Terracotta, Ocean Teal, Espresso Bronze, Midnight Luxe) + custom `#RRGGBB` hex picker.
+  - Live side-by-side mobile viewport mockup card updating in real time before saving.
+  - Instant cache invalidation via `?v={timestamp}` query parameters on logo replacement, plus explicit "Remove Logo" and "Reset to Default" workflows.
+
+### End-to-End TableLens Platform Specification (T011 — done)
+
+- **Comprehensive Master Technical Specification**: Complete end-to-end specification synthesized in [T011](tickets/T011-tablelens-platform-spec.md).
+- **Core Synthesized Architecture**:
+  - Unifies multi-tenant Flutter Web + Android companion architecture, Supabase backend (Postgres, RLS, Realtime, Storage), and Cloudflare Pages SPA hosting.
+  - Formulates 61 exhaustive user stories across Diners, Venue Owners, and Kitchen Line Cooks.
+  - Formalizes the Venue Onboarding Flow: signup via Supabase Auth creates `profiles` record with `venue_id = NULL` -> route guard redirects to `/onboarding` -> atomic provisioning of `venues` row with validated slug and link to `profiles.venue_id` -> redirect to `/admin`.
+  - Formalizes three-tiered testing seams: App Domain Gateway Seam (`MenuRepository`, `OrderRepository`, `AuthVenueService`, `StorageService`), Postgres RLS & Constraints Boundary, and Hardware/Platform Adapters Seam.
+
+## Tracer-Bullet Implementation Tickets (T012–T021)
+
+All tickets published to `wayfinder/tickets/` with status `ready-for-agent`:
+
+1. **[T012 — Core Shell, Routing Architecture & Gateway Seam](tickets/T012-core-shell-routing-gateway.md)** `[DONE]`
+2. **[T013 — Venue Owner Authentication & Onboarding Flow](tickets/T013-auth-and-venue-onboarding.md)** `[FRONTIER]` (Blocked by: None)
+3. **[T014 — Menu Management: Categories & Dish CRUD with Media](tickets/T014-admin-menu-management.md)** (Blocked by: T013)
+4. **[T015 — Table Management & Standee Export Integration](tickets/T015-admin-table-management-qr-export.md)** (Blocked by: T013)
+5. **[T016 — White-Label Theming & Admin Settings](tickets/T016-white-label-theming-admin-settings.md)** (Blocked by: T013)
+6. **[T017 — Customer AR Viewer: Model Viewer, Fallback & Swipe Navigation](tickets/T017-customer-ar-viewer.md)** (Blocked by: T012, T014, T016)
+7. **[T018 — Cart Bottom Sheet, Special Instructions & Snapshot Order Submission](tickets/T018-cart-and-order-submission.md)** (Blocked by: T017)
+8. **[T019 — Real-Time Kitchen Dashboard: FIFO Queue, Timers & Audio Alerts](tickets/T019-kitchen-dashboard-realtime-queue.md)** (Blocked by: T018)
+9. **[T020 — Kitchen Order Operations: Strikethrough, Bumps, 5s Undo & History Recall](tickets/T020-kitchen-order-operations.md)** (Blocked by: T019)
+10. **[T021 — Admin Order History & CSV Reporting](tickets/T021-admin-order-history-and-csv.md)** (Blocked by: T013, T018)
+
 ## Not yet specified
 
 - CI/CD pipeline design
-- Per-venue theming depth (colours, fonts, logo — deferred to v2)
-- **Venue onboarding flow** — how/when `venues` row is created after signup and `profiles.venue_id` is set (flagged as T010)
 - Android app distribution (Play Store, direct APK, or PWA install only)
-- Testing strategy (unit, widget, integration)
 
 ## Out of scope
 

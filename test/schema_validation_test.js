@@ -19,6 +19,7 @@ function runTests() {
   const schemaFile = path.join(migrationsDir, '0001_initial_schema.sql');
   const rlsFile = path.join(migrationsDir, '0002_rls_policies.sql');
   const storageFile = path.join(migrationsDir, '0003_storage.sql');
+  const themeFile = path.join(migrationsDir, '0004_theme_and_assets.sql');
   const configFile = path.join(__dirname, '..', 'supabase', 'config.toml');
   const seedFile = path.join(__dirname, '..', 'supabase', 'seed.sql');
 
@@ -26,12 +27,14 @@ function runTests() {
   assert(fs.existsSync(schemaFile), '0001_initial_schema.sql exists');
   assert(fs.existsSync(rlsFile), '0002_rls_policies.sql exists');
   assert(fs.existsSync(storageFile), '0003_storage.sql exists');
+  assert(fs.existsSync(themeFile), '0004_theme_and_assets.sql exists');
   assert(fs.existsSync(configFile), 'config.toml exists');
   assert(fs.existsSync(seedFile), 'seed.sql exists');
 
   const schemaSql = fs.readFileSync(schemaFile, 'utf8');
   const rlsSql = fs.readFileSync(rlsFile, 'utf8');
   const storageSql = fs.readFileSync(storageFile, 'utf8');
+  const themeSql = fs.readFileSync(themeFile, 'utf8');
   const seedSql = fs.readFileSync(seedFile, 'utf8');
   const configToml = fs.readFileSync(configFile, 'utf8');
 
@@ -96,6 +99,7 @@ function runTests() {
   assert(checkBalancedQuotesAndParens(schemaSql), '0001_initial_schema.sql parens and quotes are balanced');
   assert(checkBalancedQuotesAndParens(rlsSql), '0002_rls_policies.sql parens and quotes are balanced');
   assert(checkBalancedQuotesAndParens(storageSql), '0003_storage.sql parens and quotes are balanced');
+  assert(checkBalancedQuotesAndParens(themeSql), '0004_theme_and_assets.sql parens and quotes are balanced');
   assert(checkBalancedQuotesAndParens(seedSql), 'seed.sql parens and quotes are balanced');
 
   // 3. Schema table presence
@@ -162,6 +166,15 @@ function runTests() {
   assert(/dish_assets_owner_insert/i.test(storageSql), 'dish_assets_owner_insert policy created');
   assert(/dish_assets_owner_update/i.test(storageSql), 'dish_assets_owner_update policy created');
   assert(/dish_assets_owner_delete/i.test(storageSql), 'dish_assets_owner_delete policy created');
+
+  // 9b. Venue Assets Storage & Theme constraint
+  assert(/venue-assets/i.test(themeSql), 'venue-assets bucket created');
+  assert(/2097152/i.test(themeSql), 'venue-assets bucket has 2 MB limit');
+  assert(/venue_assets_public_read/i.test(themeSql), 'venue_assets_public_read policy created');
+  assert(/venue_assets_owner_insert/i.test(themeSql), 'venue_assets_owner_insert policy created');
+  assert(/venue_assets_owner_update/i.test(themeSql), 'venue_assets_owner_update policy created');
+  assert(/venue_assets_owner_delete/i.test(themeSql), 'venue_assets_owner_delete policy created');
+  assert(/chk_venues_theme_primary_color/i.test(themeSql), 'chk_venues_theme_primary_color constraint defined');
 
   // 10. Seed data checks
   assert(/demo-kitchen/i.test(seedSql), 'seed.sql contains demo-kitchen slug');
