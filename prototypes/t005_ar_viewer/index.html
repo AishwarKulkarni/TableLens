@@ -1,0 +1,2688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>TableLens AR Viewer Prototype (T005)</title>
+  <style>
+    :root {
+      --primary: #FF5722;
+      --primary-hover: #E64A19;
+      --primary-glow: rgba(255, 87, 34, 0.35);
+      --surface-dark: #121214;
+      --surface-glass: rgba(26, 26, 30, 0.78);
+      --surface-card: rgba(32, 32, 38, 0.88);
+      --surface-glass-border: rgba(255, 255, 255, 0.12);
+      --text-main: #FFFFFF;
+      --text-muted: #A0A0A8;
+      --text-sub: #72727A;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --font-stack: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-stack);
+      background-color: #08080A;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      overflow-x: hidden;
+      padding: 20px 10px 100px;
+    }
+
+    /* Top Prototype Control Bar */
+    .proto-banner {
+      width: 100%;
+      max-width: 900px;
+      background: #1E1E24;
+      border: 1px solid #2D2D36;
+      border-radius: 12px;
+      padding: 12px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      z-index: 100;
+    }
+
+    .proto-banner-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .proto-badge {
+      background: var(--primary);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .proto-banner-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .proto-btn {
+      background: #2A2A34;
+      border: 1px solid #3A3A46;
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .proto-btn:hover {
+      background: #383846;
+      border-color: #555566;
+    }
+
+    .proto-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
+    /* Main Container with Phone Viewport + State Drawer */
+    .proto-workspace {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 28px;
+      width: 100%;
+      max-width: 1040px;
+    }
+
+    /* Mobile Device Frame */
+    .phone-container {
+      position: relative;
+      width: 390px;
+      height: 790px;
+      background: #000;
+      border-radius: 48px;
+      border: 10px solid #222228;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.8), 0 0 0 2px #33333E;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Dynamic Island & Status Bar */
+    .phone-notch {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 28px;
+      background: #000;
+      border-radius: 20px;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+    }
+
+    .notch-camera {
+      width: 11px;
+      height: 11px;
+      background: #111422;
+      border-radius: 50%;
+      border: 1px solid #1F2233;
+    }
+
+    .notch-sensor {
+      width: 8px;
+      height: 8px;
+      background: #0D0F18;
+      border-radius: 50%;
+    }
+
+    .phone-status-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 44px;
+      padding: 12px 24px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: white;
+      z-index: 999;
+      pointer-events: none;
+    }
+
+    .status-icons {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    /* AR Viewport Area */
+    .ar-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: #0F0F12;
+    }
+
+    /* Camera Feed Layer (Simulated or Real) */
+    .camera-feed {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+      filter: brightness(0.92) contrast(1.05);
+    }
+
+    .simulated-table-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: radial-gradient(circle at 50% 60%, #302621 0%, #151110 55%, #0A0808 100%);
+      overflow: hidden;
+    }
+
+    .table-wood-grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.25;
+      background: repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 8px);
+    }
+
+    .table-ambient-lighting {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 320px;
+      height: 320px;
+      background: radial-gradient(circle, rgba(255, 180, 100, 0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .ar-grid-mesh {
+      position: absolute;
+      bottom: 120px;
+      left: 50%;
+      transform: translateX(-50%) perspective(400px) rotateX(65deg);
+      width: 360px;
+      height: 260px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 87, 34, 0.15) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 87, 34, 0.15) 1px, transparent 1px);
+      background-size: 24px 24px;
+      border-radius: 50%;
+      opacity: 0.6;
+      pointer-events: none;
+      animation: pulseGrid 4s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseGrid {
+      0% { opacity: 0.3; }
+      100% { opacity: 0.7; }
+    }
+
+    /* 3D Model Stage Canvas */
+    .ar-stage-container {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .model-canvas-wrapper {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      pointer-events: auto;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+
+    .model-canvas-wrapper:active {
+      cursor: grabbing;
+    }
+
+    canvas.model-canvas {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 20px 25px rgba(0, 0, 0, 0.75));
+    }
+
+    .model-shadow {
+      position: absolute;
+      bottom: 25px;
+      width: 190px;
+      height: 30px;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0) 70%);
+      border-radius: 50%;
+      pointer-events: none;
+      transition: all 0.3s;
+    }
+
+    .model-ar-pill {
+      position: absolute;
+      top: 15px;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #FFF;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.2s;
+    }
+
+    .model-ar-pill:hover {
+      transform: scale(1.04);
+      border-color: var(--primary);
+    }
+
+    .model-swipe-hint {
+      position: absolute;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 10px;
+      pointer-events: none;
+      opacity: 0.6;
+      transition: opacity 0.3s;
+    }
+
+    .swipe-arrow-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: all 0.2s;
+    }
+
+    .swipe-arrow-btn:hover {
+      background: rgba(255, 87, 34, 0.8);
+      transform: scale(1.1);
+    }
+
+    /* VARIANT A: Floating Lens Styles */
+    .variant-a-layout {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .va-header {
+      padding: 50px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      pointer-events: auto;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 70%, transparent 100%);
+    }
+
+    .va-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .va-venue-pill {
+      background: var(--surface-glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--surface-glass-border);
+      padding: 6px 14px;
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .va-venue-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .va-table-tag {
+      background: var(--primary);
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 12px;
+    }
+
+    .va-category-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 4px;
+    }
+
+    .va-category-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .va-cat-chip {
+      background: rgba(30, 30, 36, 0.7);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+
+    .va-cat-chip.active {
+      background: white;
+      color: black;
+      border-color: white;
+      box-shadow: 0 2px 12px rgba(255, 255, 255, 0.3);
+    }
+
+    .va-bottom-area {
+      padding: 0 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      pointer-events: auto;
+      background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.5) 60%, transparent 100%);
+    }
+
+    .va-dish-card {
+      background: var(--surface-glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--surface-glass-border);
+      border-radius: 24px;
+      padding: 16px 18px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .va-dish-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .va-dish-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .va-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dietary-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tag-veg {
+      background: rgba(16, 185, 129, 0.18);
+      color: #10B981;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .tag-spicy {
+      background: rgba(239, 68, 68, 0.18);
+      color: #EF4444;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .va-dish-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .va-dish-price {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .va-dish-desc {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .va-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .va-pagination-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .va-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      transition: all 0.2s;
+    }
+
+    .va-dot.active {
+      width: 18px;
+      border-radius: 4px;
+      background: var(--primary);
+    }
+
+    .va-add-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px var(--primary-glow);
+      transition: all 0.2s;
+    }
+
+    .va-add-btn:active {
+      transform: scale(0.96);
+    }
+
+    .va-fab-cart {
+      position: absolute;
+      bottom: 24px;
+      right: 18px;
+      width: 54px;
+      height: 54px;
+      background: white;
+      color: black;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      pointer-events: auto;
+      z-index: 40;
+      transition: transform 0.2s;
+    }
+
+    .va-fab-cart:hover {
+      transform: scale(1.08);
+    }
+
+    .cart-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background: var(--primary);
+      color: white;
+      font-size: 11px;
+      font-weight: 800;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #000;
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0); }
+      100% { transform: scale(1); }
+    }
+
+    /* VARIANT B: Spatial HUD & Rail */
+    .variant-b-layout {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .vb-hud-corners {
+      position: absolute;
+      top: 60px;
+      left: 20px;
+      right: 20px;
+      bottom: 180px;
+      pointer-events: none;
+    }
+
+    .corner-bracket {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: rgba(255, 255, 255, 0.3);
+      border-style: solid;
+      pointer-events: none;
+    }
+
+    .corner-tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
+    .corner-tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
+    .corner-bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+    .corner-br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+    .vb-top-hud {
+      padding: 50px 16px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .vb-telemetry-pill {
+      background: rgba(10, 10, 14, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-family: monospace;
+      color: #00E5FF;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .vb-rail-container {
+      position: absolute;
+      left: 12px;
+      top: 130px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: auto;
+      z-index: 30;
+    }
+
+    .vb-rail-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(20, 20, 26, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      gap: 2px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .vb-rail-btn span.icon {
+      font-size: 16px;
+    }
+
+    .vb-rail-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+
+    .vb-top-dish-info {
+      position: absolute;
+      top: 100px;
+      right: 16px;
+      background: rgba(15, 15, 20, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 8px 12px;
+      text-align: right;
+      pointer-events: auto;
+      max-width: 180px;
+    }
+
+    .vb-top-dish-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .vb-top-dish-price {
+      font-size: 14px;
+      font-weight: 800;
+      color: #00E5FF;
+    }
+
+    .vb-bottom-hud {
+      padding: 0 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: auto;
+      background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.6) 80%, transparent 100%);
+    }
+
+    .vb-filmstrip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 4px 2px;
+    }
+
+    .vb-filmstrip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .vb-film-item {
+      flex-shrink: 0;
+      width: 82px;
+      background: rgba(26, 26, 32, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .vb-film-item.active {
+      border-color: #00E5FF;
+      background: rgba(0, 229, 255, 0.12);
+      transform: translateY(-4px);
+    }
+
+    .vb-film-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .vb-film-title {
+      font-size: 10px;
+      font-weight: 600;
+      color: white;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .vb-film-price {
+      font-size: 10px;
+      font-weight: 700;
+      color: #00E5FF;
+    }
+
+    .vb-order-ribbon {
+      background: #141418;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+      cursor: pointer;
+    }
+
+    .vb-ribbon-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: white;
+    }
+
+    .vb-ribbon-btn {
+      background: #00E5FF;
+      color: #050508;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: none;
+    }
+
+    /* VARIANT C: Split Stage & Menu Deck */
+    .variant-c-layout {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      pointer-events: auto;
+    }
+
+    .vc-top-stage {
+      height: 44%;
+      position: relative;
+      background: #000;
+      overflow: hidden;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .vc-stage-header {
+      position: absolute;
+      top: 48px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 25;
+    }
+
+    .vc-stage-badge {
+      background: rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .vc-fullscreen-btn {
+      background: rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .vc-bottom-deck {
+      height: 56%;
+      background: #141418;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .vc-deck-tabs {
+      display: flex;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: #18181E;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .vc-deck-tab {
+      padding: 12px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .vc-deck-tab.active {
+      color: white;
+    }
+
+    .vc-deck-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 15%;
+      right: 15%;
+      height: 3px;
+      background: var(--primary);
+      border-radius: 3px 3px 0 0;
+    }
+
+    .vc-dish-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 70px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vc-dish-row {
+      background: #1E1E26;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .vc-dish-row.selected {
+      border-color: var(--primary);
+      background: rgba(255, 87, 34, 0.08);
+    }
+
+    .vc-row-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 12px;
+      background: #282834;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .vc-row-details {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .vc-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .vc-row-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .vc-row-price {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .vc-row-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      margin: 3px 0 6px;
+    }
+
+    .vc-row-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .vc-row-stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stepper-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: #2E2E3A;
+      border: none;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stepper-btn:hover {
+      background: var(--primary);
+    }
+
+    .vc-sticky-cart-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 14px;
+      background: #1E1E26;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 30;
+    }
+
+    /* Cart Sheet / Modal */
+    .cart-sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+      z-index: 500;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .cart-sheet-backdrop.open {
+      display: block;
+      opacity: 1;
+    }
+
+    .cart-sheet {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-height: 85%;
+      background: #18181E;
+      border-radius: 28px 28px 0 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.8);
+      z-index: 501;
+      transform: translateY(100%);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cart-sheet.open {
+      transform: translateY(0);
+    }
+
+    .cart-sheet-header {
+      padding: 16px 20px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .cart-sheet-handle {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 4px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .cart-sheet-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .cart-close-btn {
+      background: #282832;
+      border: none;
+      color: var(--text-muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .cart-items-list {
+      padding: 16px 20px;
+      overflow-y: auto;
+      max-height: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cart-item-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .cart-item-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cart-item-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: white;
+    }
+
+    .cart-item-price {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .cart-note-input {
+      background: #111114;
+      border: 1px solid #282830;
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: white;
+      font-size: 11px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .cart-note-input:focus {
+      border-color: var(--primary);
+    }
+
+    .cart-sheet-footer {
+      padding: 16px 20px 24px;
+      background: #141418;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cart-summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .cart-summary-row.total {
+      font-size: 17px;
+      font-weight: 800;
+      color: white;
+    }
+
+    .cart-submit-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 20px var(--primary-glow);
+      transition: all 0.2s;
+    }
+
+    .cart-submit-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Confirmation Modal */
+    .confirmation-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+      z-index: 600;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .confirmation-modal.open {
+      display: flex;
+    }
+
+    .conf-icon {
+      font-size: 54px;
+      margin-bottom: 16px;
+      animation: bounce 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes bounce {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-10px); }
+    }
+
+    .conf-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: white;
+    }
+
+    .conf-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    /* Error Overlay */
+    .error-overlay {
+      position: absolute;
+      inset: 0;
+      background: #141418;
+      z-index: 400;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      text-align: center;
+    }
+
+    .error-overlay.open {
+      display: flex;
+    }
+
+    .error-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .error-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 8px;
+    }
+
+    .error-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 20px;
+    }
+
+    /* State Inspector Side Panel */
+    .state-inspector {
+      width: 380px;
+      background: #18181F;
+      border: 1px solid #282834;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .inspector-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #282834;
+      padding-bottom: 12px;
+    }
+
+    .state-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .state-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .state-value-box {
+      background: #101014;
+      border: 1px solid #22222C;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: monospace;
+      font-size: 12px;
+      color: #38BDF8;
+      word-break: break-all;
+    }
+
+    .state-table {
+      width: 100%;
+      font-size: 12px;
+      border-collapse: collapse;
+    }
+
+    .state-table th, .state-table td {
+      padding: 6px 8px;
+      text-align: left;
+      border-bottom: 1px solid #252530;
+    }
+
+    .state-table th {
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .log-stream {
+      background: #0E0E12;
+      border: 1px solid #22222C;
+      border-radius: 8px;
+      padding: 8px;
+      height: 120px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 11px;
+      color: #A3E635;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Floating Prototype Switcher (SKILL requirement) */
+    .proto-switcher-bar {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #141418;
+      border: 2px solid var(--primary);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 20px var(--primary-glow);
+      border-radius: 40px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 9999;
+    }
+
+    .proto-switcher-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #252530;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: white;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .proto-switcher-btn:hover {
+      background: var(--primary);
+      transform: scale(1.08);
+    }
+
+    .proto-switcher-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: white;
+      white-space: nowrap;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .proto-switcher-tag {
+      background: rgba(255, 87, 34, 0.2);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 800;
+    }
+
+    /* Responsive */
+    @media (max-width: 820px) {
+      .proto-workspace {
+        flex-direction: column;
+        align-items: center;
+      }
+      .state-inspector {
+        width: 100%;
+        max-width: 390px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Prototype Control Header -->
+  <div class="proto-banner">
+    <div class="proto-banner-title">
+      <span class="proto-badge">T005 Prototype</span>
+      <span>TableLens — AR Viewer UX Interaction Model</span>
+    </div>
+    <div class="proto-banner-controls">
+      <button class="proto-btn active" id="btnToggleSimBg" onclick="toggleCameraMode()">
+        <span>📷</span> <span id="lblCamMode">Simulated Table</span>
+      </button>
+      <button class="proto-btn" id="btnToggleError" onclick="cycleErrorState()">
+        <span>⚠️</span> <span id="lblErrorMode">Errors: None</span>
+      </button>
+      <button class="proto-btn" onclick="resetCart()">
+        <span>🔄</span> Reset Cart
+      </button>
+    </div>
+  </div>
+
+  <!-- Workspace: Phone Frame + Live State Inspector -->
+  <div class="proto-workspace">
+
+    <!-- Mobile Device Frame -->
+    <div class="phone-container" id="phoneContainer">
+      <!-- Notch / Dynamic Island -->
+      <div class="phone-notch">
+        <div class="notch-sensor"></div>
+        <div class="notch-camera"></div>
+      </div>
+
+      <!-- Phone Status Bar -->
+      <div class="phone-status-bar">
+        <span>9:41</span>
+        <div class="status-icons">
+          <span>5G</span>
+          <span>●●●</span>
+          <span>100%</span>
+        </div>
+      </div>
+
+      <!-- AR Viewport -->
+      <div class="ar-viewport" id="arViewport">
+
+        <!-- Background Video (if webcam permitted) or Simulated Restaurant Background -->
+        <video class="camera-feed" id="webcamVideo" autoplay playsinline muted style="display:none;"></video>
+
+        <div class="simulated-table-bg" id="simulatedBg">
+          <div class="table-ambient-lighting"></div>
+          <div class="table-wood-grain"></div>
+          <div class="ar-grid-mesh"></div>
+        </div>
+
+        <!-- 3D Dish Stage -->
+        <div class="ar-stage-container" id="arStageContainer">
+          <div class="model-canvas-wrapper" id="modelWrapper">
+            <div class="model-ar-pill" onclick="triggerNativeAR()">
+              <span>✨</span>
+              <span>View in Table AR</span>
+            </div>
+            <canvas class="model-canvas" id="dishCanvas" width="280" height="280"></canvas>
+            <div class="model-shadow"></div>
+          </div>
+
+          <div class="model-swipe-hint" id="swipeChevrons">
+            <button class="swipe-arrow-btn" onclick="prevDish()">‹</button>
+            <button class="swipe-arrow-btn" onclick="nextDish()">›</button>
+          </div>
+        </div>
+
+        <!-- VARIANT A LAYOUT: Floating Lens (Overlay Cards + Top Chips) -->
+        <div class="variant-a-layout" id="variantA">
+          <div class="va-header">
+            <div class="va-top-bar">
+              <div class="va-venue-pill">
+                <span>🍽️</span>
+                <span class="va-venue-name" id="vaVenueName">Trattoria Bella</span>
+                <span class="va-table-tag" id="vaTableTag">Table 4</span>
+              </div>
+              <button class="proto-btn" style="padding: 6px 10px; border-radius: 20px;" onclick="showInfoToast()">ℹ️</button>
+            </div>
+
+            <div class="va-category-bar" id="vaCategoryBar">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <div class="va-bottom-area">
+            <div class="va-dish-card" id="vaDishCard">
+              <div class="va-dish-header">
+                <div class="va-dish-meta">
+                  <div class="va-badge-row" id="vaBadgeRow">
+                    <!-- Badges -->
+                  </div>
+                  <div class="va-dish-title" id="vaDishTitle">Margherita Pizza</div>
+                </div>
+                <div class="va-dish-price" id="vaDishPrice">₹450</div>
+              </div>
+
+              <div class="va-dish-desc" id="vaDishDesc">
+                San Marzano tomato coulis, fresh buffalo mozzarella, aromatic basil oil on fermented sourdough crust.
+              </div>
+
+              <div class="va-card-actions">
+                <div class="va-pagination-dots" id="vaDots">
+                  <!-- Dots -->
+                </div>
+                <button class="va-add-btn" id="vaAddBtn" onclick="addCurrentDishToCart()">
+                  <span>Add +</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Cart Button -->
+          <div class="va-fab-cart" onclick="openCart()">
+            <span>🛒</span>
+            <div class="cart-badge" id="vaCartBadge" style="display:none;">0</div>
+          </div>
+        </div>
+
+        <!-- VARIANT B LAYOUT: Spatial HUD & Rail -->
+        <div class="variant-b-layout" id="variantB" style="display:none;">
+          <div class="vb-hud-corners">
+            <div class="corner-bracket corner-tl"></div>
+            <div class="corner-bracket corner-tr"></div>
+            <div class="corner-bracket corner-bl"></div>
+            <div class="corner-bracket corner-br"></div>
+          </div>
+
+          <div class="vb-top-hud">
+            <div class="vb-telemetry-pill">
+              <span>● ARCore 60 FPS</span>
+              <span>| Table 4</span>
+            </div>
+            <button class="proto-btn" style="padding: 4px 8px; font-size: 11px;" onclick="triggerNativeAR()">
+              AR View ⛶
+            </button>
+          </div>
+
+          <!-- Vertical Left Category Rail -->
+          <div class="vb-rail-container" id="vbRail">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <!-- Top-Right Dish Summary -->
+          <div class="vb-top-dish-info">
+            <div class="vb-top-dish-title" id="vbTopTitle">Margherita Pizza</div>
+            <div class="vb-top-dish-price" id="vbTopPrice">₹450</div>
+          </div>
+
+          <!-- Bottom HUD with Filmstrip and Order Ribbon -->
+          <div class="vb-bottom-hud">
+            <div class="vb-filmstrip" id="vbFilmstrip">
+              <!-- Rendered dynamically -->
+            </div>
+
+            <div class="vb-order-ribbon" onclick="openCart()">
+              <span class="vb-ribbon-text" id="vbRibbonText">0 items • ₹0</span>
+              <button class="vb-ribbon-btn">View Order →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- VARIANT C LAYOUT: Split Stage & Menu Deck -->
+        <div class="variant-c-layout" id="variantC" style="display:none;">
+          <!-- Top AR Stage -->
+          <div class="vc-top-stage" id="vcStage">
+            <div class="vc-stage-header">
+              <div class="vc-stage-badge">
+                <span>📍 Table 4</span>
+                <span>• Live 3D Preview</span>
+              </div>
+              <button class="vc-fullscreen-btn" onclick="toggleFullscreenStage()" title="Expand AR">⛶</button>
+            </div>
+          </div>
+
+          <!-- Bottom Menu Deck -->
+          <div class="vc-bottom-deck">
+            <div class="vc-deck-tabs" id="vcDeckTabs">
+              <!-- Category Tabs -->
+            </div>
+
+            <div class="vc-dish-list" id="vcDishList">
+              <!-- Dish Rows -->
+            </div>
+
+            <div class="vc-sticky-cart-bar">
+              <div>
+                <div style="font-size:11px; color:var(--text-muted);">Table 4 Order</div>
+                <div style="font-size:15px; font-weight:800; color:white;" id="vcCartTotal">₹0 (0 items)</div>
+              </div>
+              <button class="va-add-btn" style="padding: 8px 16px;" onclick="openCart()">
+                Review Order 🛒
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Cart Bottom Sheet -->
+        <div class="cart-sheet-backdrop" id="cartBackdrop" onclick="closeCart()"></div>
+        <div class="cart-sheet" id="cartSheet">
+          <div class="cart-sheet-handle"></div>
+          <div class="cart-sheet-header">
+            <div>
+              <div class="cart-sheet-title">Your Order (Table 4)</div>
+              <div style="font-size:11px; color:var(--text-muted);">Trattoria Bella</div>
+            </div>
+            <button class="cart-close-btn" onclick="closeCart()">✕</button>
+          </div>
+
+          <div class="cart-items-list" id="cartItemsList">
+            <!-- Cart Line Items -->
+          </div>
+
+          <div class="cart-sheet-footer">
+            <div class="cart-summary-row">
+              <span>Items Total</span>
+              <span id="cartSubtotal">₹0</span>
+            </div>
+            <div class="cart-summary-row">
+              <span>GST & Restaurant Tax (5%)</span>
+              <span id="cartTax">₹0</span>
+            </div>
+            <div class="cart-summary-row total">
+              <span>Amount Due</span>
+              <span id="cartGrandTotal">₹0</span>
+            </div>
+            <button class="cart-submit-btn" id="btnSendToKitchen" onclick="submitOrderToKitchen()">
+              <span>Send to Kitchen 🛎️</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Order Confirmation Modal -->
+        <div class="confirmation-modal" id="confModal">
+          <div class="conf-icon">🎉</div>
+          <div class="conf-title">Order Sent to Kitchen!</div>
+          <div class="conf-sub">
+            Order <strong id="confOrderId">#TL-402</strong> has been dispatched to the chef for <strong>Table 4</strong>. Estimated wait: <strong>15–20 minutes</strong>.
+          </div>
+          <button class="va-add-btn" style="width: 100%; justify-content: center;" onclick="closeConfirmation()">
+            Add More Dishes
+          </button>
+        </div>
+
+        <!-- Error States Overlay -->
+        <div class="error-overlay" id="errorOverlay">
+          <div class="error-icon" id="errorIcon">📷</div>
+          <div class="error-title" id="errorTitle">Camera Permission Required</div>
+          <div class="error-desc" id="errorDesc">
+            TableLens needs camera access to project dishes onto your table. Enable permissions in browser settings.
+          </div>
+          <button class="proto-btn" id="errorActionBtn" onclick="resolveErrorState()">
+            Switch to 3D Backdrop Mode
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Live In-Memory State Inspector -->
+    <div class="state-inspector">
+      <div class="inspector-title">
+        <span>State Inspector</span>
+        <span class="proto-badge" style="background:#22C55E;">Reactive</span>
+      </div>
+
+      <div class="state-field">
+        <div class="state-label">Active Variant & Route Param</div>
+        <div class="state-value-box" id="stateVariantBox">?variant=A (Floating Lens)</div>
+      </div>
+
+      <div class="state-field">
+        <div class="state-label">Selected Category & Dish</div>
+        <div class="state-value-box" id="stateDishBox">Mains → Margherita Pizza (ID: d-1)</div>
+      </div>
+
+      <div class="state-field">
+        <div class="state-label">Cart Line Items (<span id="stateItemCount">0</span>)</div>
+        <table class="state-table" id="stateCartTable">
+          <thead>
+            <tr>
+              <th>Dish</th>
+              <th>Qty</th>
+              <th>Unit</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody id="stateCartRows">
+            <tr><td colspan="4" style="color:var(--text-sub); text-align:center;">Cart is empty</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="state-field">
+        <div class="state-label">Action Log Stream</div>
+        <div class="log-stream" id="logStream">
+          <div>[00:00:00] AR Viewer Initialized</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Floating Prototype Switcher (SKILL requirement: left arrow, label, right arrow) -->
+  <div class="proto-switcher-bar">
+    <button class="proto-switcher-btn" id="prevVariantBtn" onclick="stepVariant(-1)" title="Previous Variant (←)">
+      ◀
+    </button>
+    <div class="proto-switcher-label">
+      <span class="proto-switcher-tag">PROTOTYPE</span>
+      <span id="switcherLabel">Variant A (Floating Lens)</span>
+    </div>
+    <button class="proto-switcher-btn" id="nextVariantBtn" onclick="stepVariant(1)" title="Next Variant (→)">
+      ▶
+    </button>
+  </div>
+
+  <script>
+    // --- Data Definitions (following GLOSSARY.md & T002 Schema) ---
+    const VENUE = {
+      name: "Trattoria Bella",
+      slug: "trattoria-bella",
+      currency: "INR",
+      currencySymbol: "₹",
+      tableNumber: 4
+    };
+
+    const CATEGORIES = [
+      { id: "cat-starters", name: "Starters", icon: "🥗" },
+      { id: "cat-mains", name: "Mains", icon: "🍝" },
+      { id: "cat-desserts", name: "Desserts", icon: "🍰" },
+      { id: "cat-drinks", name: "Beverages", icon: "🍷" }
+    ];
+
+    const DISHES = [
+      {
+        id: "d-1",
+        categoryId: "cat-mains",
+        name: "Margherita Sourdough Pizza",
+        price: 450,
+        description: "San Marzano tomatoes, buffalo mozzarella, fresh sweet basil on 48h cold-fermented sourdough crust.",
+        veg: true,
+        spicy: false,
+        modelType: "pizza",
+        color: "#E25822"
+      },
+      {
+        id: "d-2",
+        categoryId: "cat-mains",
+        name: "Truffle Porcini Fettuccine",
+        price: 590,
+        description: "Hand-rolled egg fettuccine, shaved black truffles, wild porcini mushrooms, parmesan cream reduction.",
+        veg: true,
+        spicy: false,
+        modelType: "pasta",
+        color: "#D4AF37"
+      },
+      {
+        id: "d-3",
+        categoryId: "cat-starters",
+        name: "Fiery Arrabbiata Bruschetta",
+        price: 320,
+        description: "Charred ciabatta toast rubbed with garlic, heirloom tomatoes, Calabrian chilies, balsamic glaze.",
+        veg: true,
+        spicy: true,
+        modelType: "bruschetta",
+        color: "#DC2626"
+      },
+      {
+        id: "d-4",
+        categoryId: "cat-starters",
+        name: "Crispy Calamari Fritti",
+        price: 420,
+        description: "Tender squid rings flashed in seasoned semolina, served with smoked paprika aioli and charred lemon.",
+        veg: false,
+        spicy: false,
+        modelType: "calamari",
+        color: "#F59E0B"
+      },
+      {
+        id: "d-5",
+        categoryId: "cat-desserts",
+        name: "Classic Espresso Tiramisu",
+        price: 380,
+        description: "Savoiardi ladyfingers steeped in Illy espresso & Marsala wine, layered with whipped mascarpone cream.",
+        veg: true,
+        spicy: false,
+        modelType: "tiramisu",
+        color: "#78350F"
+      },
+      {
+        id: "d-6",
+        categoryId: "cat-drinks",
+        name: "Aperol Blood Orange Spritz",
+        price: 490,
+        description: "Prosecco DOC, Aperol infusion, freshly squeezed Sicilian blood orange juice, sparkling soda mist.",
+        veg: true,
+        spicy: false,
+        modelType: "drink",
+        color: "#F97316"
+      }
+    ];
+
+    // --- State Model ---
+    const VARIANTS = ['A', 'B', 'C'];
+    const VARIANT_NAMES = {
+      'A': 'Variant A (Floating Lens)',
+      'B': 'Variant B (Spatial HUD & Rail)',
+      'C': 'Variant C (Split Stage & Menu Deck)'
+    };
+
+    let state = {
+      variant: 'A',
+      currentCategoryId: 'cat-mains',
+      currentDishIndexInCat: 0,
+      cart: [], // Array of { dishId, name, price, quantity, specialRequest }
+      cameraMode: 'simulated', // 'simulated' | 'webcam'
+      errorMode: 'none', // 'none' | 'camera_denied' | 'empty_category' | 'network_error'
+      modelRotation: 0,
+      modelScale: 1.0,
+      isDragging: false,
+      lastMouseX: 0
+    };
+
+    // --- Initialization ---
+    window.addEventListener('DOMContentLoaded', () => {
+      // Parse URL search param
+      const urlParams = new URLSearchParams(window.location.search);
+      const requestedVariant = (urlParams.get('variant') || 'A').toUpperCase();
+      state.variant = VARIANTS.includes(requestedVariant) ? requestedVariant : 'A';
+
+      initCamera();
+      initDishCanvas();
+      setupGestureListeners();
+      setupKeyboardNavigation();
+      renderAll();
+      logAction(`Initialized with Variant ${state.variant}`);
+    });
+
+    // --- Variant Switching ---
+    function setVariant(newVariant) {
+      if (!VARIANTS.includes(newVariant)) return;
+      state.variant = newVariant;
+
+      // Update URL search param without reload
+      const url = new URL(window.location);
+      url.searchParams.set('variant', newVariant);
+      window.history.pushState({}, '', url);
+
+      renderAll();
+      logAction(`Switched to ${VARIANT_NAMES[newVariant]}`);
+    }
+
+    function stepVariant(delta) {
+      const currentIndex = VARIANTS.indexOf(state.variant);
+      const nextIndex = (currentIndex + delta + VARIANTS.length) % VARIANTS.length;
+      setVariant(VARIANTS[nextIndex]);
+    }
+
+    function setupKeyboardNavigation() {
+      window.addEventListener('keydown', (e) => {
+        // Ignore if user is typing in an input
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+        if (e.key === 'ArrowLeft') {
+          stepVariant(-1);
+        } else if (e.key === 'ArrowRight') {
+          stepVariant(1);
+        }
+      });
+    }
+
+    // --- Category & Dish Navigation ---
+    function getDishesInCurrentCategory() {
+      return DISHES.filter(d => d.categoryId === state.currentCategoryId);
+    }
+
+    function getCurrentDish() {
+      const dishes = getDishesInCurrentCategory();
+      if (dishes.length === 0) return null;
+      return dishes[state.currentDishIndexInCat] || dishes[0];
+    }
+
+    function selectCategory(catId) {
+      state.currentCategoryId = catId;
+      state.currentDishIndexInCat = 0; // Reset to first dish in category
+      renderCurrentDish();
+      renderCategoryBars();
+      logAction(`Category selected: ${catId}`);
+    }
+
+    function nextDish() {
+      const dishes = getDishesInCurrentCategory();
+      if (dishes.length === 0) return;
+      state.currentDishIndexInCat = (state.currentDishIndexInCat + 1) % dishes.length;
+      animateDishTransition('right');
+      renderCurrentDish();
+      logAction(`Next dish: ${getCurrentDish()?.name}`);
+    }
+
+    function prevDish() {
+      const dishes = getDishesInCurrentCategory();
+      if (dishes.length === 0) return;
+      state.currentDishIndexInCat = (state.currentDishIndexInCat - 1 + dishes.length) % dishes.length;
+      animateDishTransition('left');
+      renderCurrentDish();
+      logAction(`Prev dish: ${getCurrentDish()?.name}`);
+    }
+
+    function animateDishTransition(direction) {
+      const wrapper = document.getElementById('modelWrapper');
+      wrapper.style.transform = `translateX(${direction === 'right' ? '40px' : '-40px'}) scale(0.9) rotate(${direction === 'right' ? '15deg' : '-15deg'})`;
+      setTimeout(() => {
+        wrapper.style.transform = 'translateX(0) scale(1) rotate(0deg)';
+      }, 180);
+    }
+
+    // --- Cart Actions ---
+    function addCurrentDishToCart() {
+      const dish = getCurrentDish();
+      if (!dish) return;
+      addToCart(dish.id);
+    }
+
+    function addToCart(dishId) {
+      const dish = DISHES.find(d => d.id === dishId);
+      if (!dish) return;
+
+      const existingIndex = state.cart.findIndex(item => item.dishId === dishId);
+      if (existingIndex > -1) {
+        state.cart[existingIndex].quantity += 1;
+      } else {
+        state.cart.push({
+          dishId: dish.id,
+          name: dish.name,
+          price: dish.price,
+          quantity: 1,
+          specialRequest: ""
+        });
+      }
+
+      // Micro-animation on Add button
+      const addBtn = document.getElementById('vaAddBtn');
+      if (addBtn) {
+        addBtn.innerHTML = '<span>✓ Added!</span>';
+        addBtn.style.background = '#10B981';
+        setTimeout(() => {
+          addBtn.innerHTML = '<span>Add +</span>';
+          addBtn.style.background = 'var(--primary)';
+        }, 900);
+      }
+
+      renderCartBadges();
+      renderStateInspector();
+      logAction(`Added to Cart: ${dish.name} (Qty ${getDishCartQty(dishId)})`);
+    }
+
+    function changeCartItemQty(dishId, delta) {
+      const itemIndex = state.cart.findIndex(i => i.dishId === dishId);
+      if (itemIndex === -1) return;
+
+      state.cart[itemIndex].quantity += delta;
+      if (state.cart[itemIndex].quantity <= 0) {
+        state.cart.splice(itemIndex, 1);
+        logAction(`Removed from Cart: ${dishId}`);
+      } else {
+        logAction(`Updated Qty: ${dishId} -> ${state.cart[itemIndex].quantity}`);
+      }
+
+      renderCartSheet();
+      renderCartBadges();
+      renderStateInspector();
+      if (state.variant === 'C') renderVariantC();
+    }
+
+    function updateItemSpecialRequest(dishId, text) {
+      const item = state.cart.find(i => i.dishId === dishId);
+      if (item) {
+        item.specialRequest = text;
+        renderStateInspector();
+      }
+    }
+
+    function getDishCartQty(dishId) {
+      const item = state.cart.find(i => i.dishId === dishId);
+      return item ? item.quantity : 0;
+    }
+
+    function getTotalCartCount() {
+      return state.cart.reduce((sum, item) => sum + item.quantity, 0);
+    }
+
+    function getTotalCartAmount() {
+      return state.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    }
+
+    function resetCart() {
+      state.cart = [];
+      renderCartSheet();
+      renderCartBadges();
+      renderStateInspector();
+      if (state.variant === 'C') renderVariantC();
+      logAction("Cart reset to empty");
+    }
+
+    // --- Cart UI Modal ---
+    function openCart() {
+      renderCartSheet();
+      document.getElementById('cartBackdrop').classList.add('open');
+      document.getElementById('cartSheet').classList.add('open');
+      logAction("Opened Cart Sheet");
+    }
+
+    function closeCart() {
+      document.getElementById('cartBackdrop').classList.remove('open');
+      document.getElementById('cartSheet').classList.remove('open');
+      logAction("Closed Cart Sheet");
+    }
+
+    function renderCartSheet() {
+      const container = document.getElementById('cartItemsList');
+      if (state.cart.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center; padding: 40px 0; color: var(--text-muted);">
+            <div style="font-size:36px; margin-bottom:8px;">🛒</div>
+            <div>Your cart is empty.</div>
+            <div style="font-size:12px; margin-top:4px;">Swipe dishes and tap Add to build your table order.</div>
+          </div>
+        `;
+        document.getElementById('btnSendToKitchen').disabled = true;
+        document.getElementById('btnSendToKitchen').style.opacity = '0.5';
+      } else {
+        document.getElementById('btnSendToKitchen').disabled = false;
+        document.getElementById('btnSendToKitchen').style.opacity = '1';
+        container.innerHTML = state.cart.map(item => `
+          <div class="cart-item-row">
+            <div class="cart-item-main">
+              <div>
+                <div class="cart-item-name">${item.name}</div>
+                <div class="cart-item-price">₹${item.price} each</div>
+              </div>
+              <div class="vc-row-stepper">
+                <button class="stepper-btn" onclick="changeCartItemQty('${item.dishId}', -1)">−</button>
+                <span style="font-size:13px; font-weight:700; width:18px; text-align:center;">${item.quantity}</span>
+                <button class="stepper-btn" onclick="changeCartItemQty('${item.dishId}', 1)">+</button>
+              </div>
+            </div>
+            <input 
+              type="text" 
+              class="cart-note-input" 
+              placeholder="Special instructions (e.g. no onions, extra sauce)..."
+              value="${item.specialRequest || ''}"
+              oninput="updateItemSpecialRequest('${item.dishId}', this.value)"
+            />
+          </div>
+        `).join('');
+      }
+
+      const subtotal = getTotalCartAmount();
+      const tax = Math.round(subtotal * 0.05);
+      const grandTotal = subtotal + tax;
+
+      document.getElementById('cartSubtotal').textContent = `₹${subtotal}`;
+      document.getElementById('cartTax').textContent = `₹${tax}`;
+      document.getElementById('cartGrandTotal').textContent = `₹${grandTotal}`;
+    }
+
+    function submitOrderToKitchen() {
+      if (state.cart.length === 0) return;
+
+      if (state.errorMode === 'network_error') {
+        showError('Network Error (Supabase)', 'Could not transmit order to kitchen due to connection timeout. Retrying in 5s...');
+        logAction("Order submission failed: Network error simulation");
+        return;
+      }
+
+      // Simulate Supabase REST / Realtime insert
+      const orderId = `TL-${Math.floor(100 + Math.random() * 900)}`;
+      logAction(`Order submitted successfully! Assigned ID: ${orderId}`);
+
+      closeCart();
+      document.getElementById('confOrderId').textContent = `#${orderId}`;
+      document.getElementById('confModal').classList.add('open');
+
+      // Clear in-memory cart upon successful dispatch
+      state.cart = [];
+      renderCartBadges();
+      renderStateInspector();
+      if (state.variant === 'C') renderVariantC();
+    }
+
+    function closeConfirmation() {
+      document.getElementById('confModal').classList.remove('open');
+    }
+
+    // --- Native AR Trigger Simulation ---
+    function triggerNativeAR() {
+      const dish = getCurrentDish();
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      if (isIOS) {
+        alert(`[iOS AR Quick Look Trigger]\nLaunching Apple Quick Look with USDZ sidecar for: ${dish.name}`);
+      } else {
+        alert(`[Android Scene Viewer / WebXR Trigger]\nLaunching Google Scene Viewer intent for GLB model: ${dish.name}`);
+      }
+      logAction(`Native AR triggered for ${dish?.name}`);
+    }
+
+    // --- Error Simulator ---
+    function cycleErrorState() {
+      const modes = ['none', 'camera_denied', 'empty_category', 'network_error'];
+      const nextIdx = (modes.indexOf(state.errorMode) + 1) % modes.length;
+      state.errorMode = modes[nextIdx];
+
+      const lbl = document.getElementById('lblErrorMode');
+      lbl.textContent = `Errors: ${state.errorMode}`;
+
+      const overlay = document.getElementById('errorOverlay');
+      if (state.errorMode === 'camera_denied') {
+        showError('Camera Permission Denied', 'Browser camera access was blocked. TableLens falls back to 3D model studio lighting.');
+      } else if (state.errorMode === 'empty_category') {
+        showError('No Dishes in Category', 'The restaurant has not published active dishes for this category yet.');
+      } else if (state.errorMode === 'network_error') {
+        showError('Offline / Network Glitch', 'WebSocket / Supabase connection lost. Tap to test retry behavior.');
+      } else {
+        overlay.classList.remove('open');
+      }
+      logAction(`Error simulation mode set to: ${state.errorMode}`);
+    }
+
+    function showError(title, desc) {
+      const overlay = document.getElementById('errorOverlay');
+      document.getElementById('errorTitle').textContent = title;
+      document.getElementById('errorDesc').textContent = desc;
+      overlay.classList.add('open');
+    }
+
+    function resolveErrorState() {
+      state.errorMode = 'none';
+      document.getElementById('lblErrorMode').textContent = 'Errors: None';
+      document.getElementById('errorOverlay').classList.remove('open');
+      logAction("Error state dismissed");
+    }
+
+    // --- Camera Feed (Webcam vs Simulated) ---
+    async function toggleCameraMode() {
+      const video = document.getElementById('webcamVideo');
+      const simBg = document.getElementById('simulatedBg');
+      const lbl = document.getElementById('lblCamMode');
+
+      if (state.cameraMode === 'simulated') {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment' }
+          });
+          video.srcObject = stream;
+          video.style.display = 'block';
+          simBg.style.display = 'none';
+          state.cameraMode = 'webcam';
+          lbl.textContent = 'Live Device Camera';
+          logAction("Live device camera feed started");
+        } catch (err) {
+          logAction("Webcam access denied or unavailable: Falling back to simulated table");
+          alert("Could not access live device camera (permission denied or no camera). Using simulated table.");
+        }
+      } else {
+        if (video.srcObject) {
+          video.srcObject.getTracks().forEach(t => t.stop());
+        }
+        video.style.display = 'none';
+        simBg.style.display = 'block';
+        state.cameraMode = 'simulated';
+        lbl.textContent = 'Simulated Table';
+        logAction("Camera switched to simulated dining table");
+      }
+    }
+
+    function initCamera() {
+      // Default to simulated background
+      document.getElementById('simulatedBg').style.display = 'block';
+      document.getElementById('webcamVideo').style.display = 'none';
+    }
+
+    // --- Rendering Logic ---
+    function renderAll() {
+      // Switcher bar UI
+      document.getElementById('switcherLabel').textContent = VARIANT_NAMES[state.variant];
+      document.getElementById('stateVariantBox').textContent = `?variant=${state.variant} (${VARIANT_NAMES[state.variant]})`;
+
+      // Hide all layout trees
+      document.getElementById('variantA').style.display = 'none';
+      document.getElementById('variantB').style.display = 'none';
+      document.getElementById('variantC').style.display = 'none';
+
+      // Reposition stage container depending on variant
+      const stage = document.getElementById('arStageContainer');
+      const phoneContainer = document.getElementById('phoneContainer');
+
+      if (state.variant === 'A') {
+        document.getElementById('variantA').style.display = 'flex';
+        stage.style.height = '100%';
+        stage.style.top = '0';
+        document.getElementById('swipeChevrons').style.display = 'flex';
+        document.getElementById('arViewport').appendChild(stage);
+      } else if (state.variant === 'B') {
+        document.getElementById('variantB').style.display = 'flex';
+        stage.style.height = '100%';
+        stage.style.top = '0';
+        document.getElementById('swipeChevrons').style.display = 'none';
+        document.getElementById('arViewport').appendChild(stage);
+      } else if (state.variant === 'C') {
+        document.getElementById('variantC').style.display = 'flex';
+        stage.style.height = '100%';
+        document.getElementById('swipeChevrons').style.display = 'none';
+        document.getElementById('vcStage').appendChild(stage);
+      }
+
+      renderCategoryBars();
+      renderCurrentDish();
+      renderCartBadges();
+      renderStateInspector();
+    }
+
+    function renderCategoryBars() {
+      // Variant A chips
+      const vaCatBar = document.getElementById('vaCategoryBar');
+      vaCatBar.innerHTML = CATEGORIES.map(cat => `
+        <div class="va-cat-chip ${cat.id === state.currentCategoryId ? 'active' : ''}" onclick="selectCategory('${cat.id}')">
+          <span>${cat.icon}</span> ${cat.name}
+        </div>
+      `).join('');
+
+      // Variant B rail
+      const vbRail = document.getElementById('vbRail');
+      vbRail.innerHTML = CATEGORIES.map(cat => `
+        <div class="vb-rail-btn ${cat.id === state.currentCategoryId ? 'active' : ''}" onclick="selectCategory('${cat.id}')" title="${cat.name}">
+          <span class="icon">${cat.icon}</span>
+          <span>${cat.name.slice(0, 4)}</span>
+        </div>
+      `).join('');
+
+      // Variant C tabs
+      const vcTabs = document.getElementById('vcDeckTabs');
+      vcTabs.innerHTML = CATEGORIES.map(cat => `
+        <div class="vc-deck-tab ${cat.id === state.currentCategoryId ? 'active' : ''}" onclick="selectCategory('${cat.id}')">
+          ${cat.icon} ${cat.name}
+        </div>
+      `).join('');
+    }
+
+    function renderCurrentDish() {
+      const dish = getCurrentDish();
+      if (!dish) return;
+
+      const dishes = getDishesInCurrentCategory();
+
+      // Variant A
+      document.getElementById('vaDishTitle').textContent = dish.name;
+      document.getElementById('vaDishPrice').textContent = `₹${dish.price}`;
+      document.getElementById('vaDishDesc').textContent = dish.description;
+      
+      const badgeRow = document.getElementById('vaBadgeRow');
+      badgeRow.innerHTML = `
+        ${dish.veg ? '<span class="dietary-tag tag-veg">● VEG</span>' : '<span class="dietary-tag tag-spicy">● NON-VEG</span>'}
+        ${dish.spicy ? '<span class="dietary-tag tag-spicy">🌶️ SPICY</span>' : ''}
+        <span class="dietary-tag" style="background:rgba(255,255,255,0.1); color:#EEE;">⭐ CHEF PICK</span>
+      `;
+
+      const dotsContainer = document.getElementById('vaDots');
+      dotsContainer.innerHTML = dishes.map((_, i) => `
+        <div class="va-dot ${i === state.currentDishIndexInCat ? 'active' : ''}"></div>
+      `).join('');
+
+      // Variant B
+      document.getElementById('vbTopTitle').textContent = dish.name;
+      document.getElementById('vbTopPrice').textContent = `₹${dish.price}`;
+      
+      const filmstrip = document.getElementById('vbFilmstrip');
+      filmstrip.innerHTML = dishes.map((d, i) => `
+        <div class="vb-film-item ${i === state.currentDishIndexInCat ? 'active' : ''}" onclick="selectDishByIndex(${i})">
+          <div class="vb-film-thumb">${getDishEmoji(d.modelType)}</div>
+          <div class="vb-film-title">${d.name}</div>
+          <div class="vb-film-price">₹${d.price}</div>
+        </div>
+      `).join('');
+
+      // Variant C
+      if (state.variant === 'C') {
+        renderVariantC();
+      }
+
+      // Redraw Canvas Dish
+      drawModelCanvas(dish);
+
+      // State inspector
+      document.getElementById('stateDishBox').textContent = `${dish.name} (₹${dish.price}) [Cat: ${dish.categoryId}]`;
+    }
+
+    function selectDishByIndex(idx) {
+      state.currentDishIndexInCat = idx;
+      renderCurrentDish();
+      logAction(`Selected dish #${idx}: ${getCurrentDish()?.name}`);
+    }
+
+    function renderVariantC() {
+      const dishes = getDishesInCurrentCategory();
+      const currentDish = getCurrentDish();
+      const list = document.getElementById('vcDishList');
+
+      list.innerHTML = dishes.map(d => {
+        const qty = getDishCartQty(d.id);
+        const isSelected = currentDish && currentDish.id === d.id;
+        return `
+          <div class="vc-dish-row ${isSelected ? 'selected' : ''}" onclick="selectDishById('${d.id}')">
+            <div class="vc-row-thumb">${getDishEmoji(d.modelType)}</div>
+            <div class="vc-row-details">
+              <div class="vc-row-top">
+                <span class="vc-row-name">${d.name}</span>
+                <span class="vc-row-price">₹${d.price}</span>
+              </div>
+              <div class="vc-row-desc">${d.description}</div>
+              <div class="vc-row-bottom">
+                <span style="font-size:10px; color:${d.veg ? '#10B981':'#EF4444'}; font-weight:700;">
+                  ${d.veg ? '● VEGETARIAN' : '● NON-VEG'}
+                </span>
+                <div class="vc-row-stepper" onclick="event.stopPropagation()">
+                  ${qty > 0 ? `
+                    <button class="stepper-btn" onclick="changeCartItemQty('${d.id}', -1)">−</button>
+                    <span style="font-size:12px; font-weight:bold; width:16px; text-align:center;">${qty}</span>
+                    <button class="stepper-btn" onclick="changeCartItemQty('${d.id}', 1)">+</button>
+                  ` : `
+                    <button class="va-add-btn" style="padding:4px 10px; font-size:11px; border-radius:8px;" onclick="addToCart('${d.id}')">
+                      + Add
+                    </button>
+                  `}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const totalCount = getTotalCartCount();
+      const totalAmount = getTotalCartAmount();
+      document.getElementById('vcCartTotal').textContent = `₹${totalAmount} (${totalCount} item${totalCount === 1 ? '' : 's'})`;
+    }
+
+    function selectDishById(dishId) {
+      const dishes = getDishesInCurrentCategory();
+      const idx = dishes.findIndex(d => d.id === dishId);
+      if (idx !== -1) {
+        state.currentDishIndexInCat = idx;
+        renderCurrentDish();
+      }
+    }
+
+    function renderCartBadges() {
+      const count = getTotalCartCount();
+      const subtotal = getTotalCartAmount();
+
+      // Variant A Badge
+      const vaBadge = document.getElementById('vaCartBadge');
+      if (count > 0) {
+        vaBadge.style.display = 'flex';
+        vaBadge.textContent = count;
+      } else {
+        vaBadge.style.display = 'none';
+      }
+
+      // Variant B Ribbon
+      document.getElementById('vbRibbonText').textContent = `${count} dish${count === 1 ? '' : 'es'} • ₹${subtotal}`;
+    }
+
+    function renderStateInspector() {
+      document.getElementById('stateItemCount').textContent = getTotalCartCount();
+      const tbody = document.getElementById('stateCartRows');
+
+      if (state.cart.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--text-sub); text-align:center;">Cart is empty</td></tr>`;
+      } else {
+        tbody.innerHTML = state.cart.map(i => `
+          <tr>
+            <td style="color:white; font-weight:600;">${i.name}</td>
+            <td style="color:#00E5FF; font-weight:700;">${i.quantity}</td>
+            <td>₹${i.price}</td>
+            <td style="color:var(--text-muted); font-size:10px;">${i.specialRequest || '—'}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function logAction(msg) {
+      const stream = document.getElementById('logStream');
+      const time = new Date().toTimeString().split(' ')[0];
+      const div = document.createElement('div');
+      div.textContent = `[${time}] ${msg}`;
+      stream.prepend(div);
+    }
+
+    function showInfoToast() {
+      alert("TableLens AR Prototype\nVenue: Trattoria Bella\nScan Table: #4\nPowered by model_viewer_plus / SceneView");
+    }
+
+    function toggleFullscreenStage() {
+      alert("Expanding AR stage to Fullscreen Mode.");
+    }
+
+    function getDishEmoji(type) {
+      switch (type) {
+        case 'pizza': return '🍕';
+        case 'pasta': return '🍝';
+        case 'bruschetta': return '🥖';
+        case 'calamari': return '🍤';
+        case 'tiramisu': return '🍰';
+        case 'drink': return '🍹';
+        default: return '🍽️';
+      }
+    }
+
+    // --- Interactive 3D Canvas Renderer (Simulating GLB) ---
+    function initDishCanvas() {
+      const canvas = document.getElementById('dishCanvas');
+      // Continuous slow rotation loop
+      function animate() {
+        if (!state.isDragging) {
+          state.modelRotation += 0.008; // slow auto-rotate
+        }
+        drawModelCanvas(getCurrentDish());
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function drawModelCanvas(dish) {
+      const canvas = document.getElementById('dishCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2 + 10;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (!dish) return;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(state.modelScale, state.modelScale);
+
+      // Ceramic Platter / Plate
+      ctx.save();
+      ctx.scale(1, 0.45); // isometric tilt
+      
+      // Platter Drop Shadow
+      ctx.beginPath();
+      ctx.arc(0, 15, 115, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.filter = 'blur(10px)';
+      ctx.fill();
+      ctx.filter = 'none';
+
+      // Outer rim
+      const rimGrad = ctx.createRadialGradient(-20, -20, 20, 0, 0, 110);
+      rimGrad.addColorStop(0, '#FFFFFF');
+      rimGrad.addColorStop(0.7, '#E0E0E6');
+      rimGrad.addColorStop(1, '#9E9EA8');
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 110, 0, Math.PI * 2);
+      ctx.fillStyle = rimGrad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.stroke();
+
+      // Inner plate well
+      ctx.beginPath();
+      ctx.arc(0, 0, 80, 0, Math.PI * 2);
+      ctx.fillStyle = '#D6D6DE';
+      ctx.fill();
+      ctx.restore();
+
+      // Render 3D Food Geometry with rotation
+      ctx.save();
+      ctx.rotate(state.modelRotation);
+
+      if (dish.modelType === 'pizza') {
+        // Pizza Crust
+        ctx.scale(1, 0.45);
+        ctx.beginPath();
+        ctx.arc(0, -10, 72, 0, Math.PI * 2);
+        ctx.fillStyle = '#D97706';
+        ctx.fill();
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#92400E';
+        ctx.stroke();
+
+        // Tomato sauce
+        ctx.beginPath();
+        ctx.arc(0, -10, 64, 0, Math.PI * 2);
+        ctx.fillStyle = '#DC2626';
+        ctx.fill();
+
+        // Mozzarella dollops (rotating points)
+        const dollops = [
+          { x: -25, y: -25, r: 12 },
+          { x: 22, y: -20, r: 14 },
+          { x: 0, y: 15, r: 15 },
+          { x: -30, y: 10, r: 11 },
+          { x: 30, y: 15, r: 10 }
+        ];
+        dollops.forEach(d => {
+          ctx.beginPath();
+          ctx.arc(d.x, d.y - 10, d.r, 0, Math.PI * 2);
+          ctx.fillStyle = '#FEF3C7';
+          ctx.fill();
+          // Char spot
+          ctx.beginPath();
+          ctx.arc(d.x + 2, d.y - 12, 3, 0, Math.PI * 2);
+          ctx.fillStyle = '#78350F';
+          ctx.fill();
+        });
+
+        // Basil leaves
+        ctx.fillStyle = '#16A34A';
+        ctx.beginPath();
+        ctx.ellipse(10, -5, 8, 4, Math.PI / 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(-12, -22, 7, 3, -Math.PI / 6, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (dish.modelType === 'pasta') {
+        // Truffle Pasta Nest
+        ctx.scale(1, 0.5);
+        ctx.beginPath();
+        ctx.arc(0, -15, 60, 0, Math.PI * 2);
+        ctx.fillStyle = '#FDE68A';
+        ctx.fill();
+
+        // Fettuccine ribbons
+        ctx.strokeStyle = '#D97706';
+        ctx.lineWidth = 4;
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath();
+          const angle = (i * Math.PI) / 3;
+          ctx.arc(Math.cos(angle) * 20, Math.sin(angle) * 15 - 15, 25, 0, Math.PI);
+          ctx.stroke();
+        }
+
+        // Shaved Black Truffles
+        ctx.fillStyle = '#1C1917';
+        for (let j = 0; j < 5; j++) {
+          const tx = Math.sin(j * 1.5) * 25;
+          const ty = Math.cos(j * 1.5) * 15 - 20;
+          ctx.beginPath();
+          ctx.ellipse(tx, ty, 6, 4, j, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (dish.modelType === 'tiramisu') {
+        // Tiramisu Cube
+        ctx.fillStyle = '#FEF3C7';
+        ctx.fillRect(-35, -45, 70, 35);
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(-35, -30, 70, 6);
+        ctx.fillRect(-35, -15, 70, 6);
+        // Cocoa powder top dusting
+        ctx.fillStyle = '#451A03';
+        ctx.fillRect(-37, -48, 74, 5);
+      } else {
+        // Generic Dish Geometry
+        ctx.scale(1, 0.5);
+        ctx.beginPath();
+        ctx.arc(0, -15, 55, 0, Math.PI * 2);
+        ctx.fillStyle = dish.color || '#E25822';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#FFF';
+        ctx.stroke();
+      }
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // --- Touch / Mouse Drag & Pinch Handlers ---
+    function setupGestureListeners() {
+      const wrapper = document.getElementById('modelWrapper');
+
+      // Mouse drag
+      wrapper.addEventListener('mousedown', (e) => {
+        state.isDragging = true;
+        state.lastMouseX = e.clientX;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!state.isDragging) return;
+        const deltaX = e.clientX - state.lastMouseX;
+        state.modelRotation += deltaX * 0.015;
+        state.lastMouseX = e.clientX;
+      });
+
+      window.addEventListener('mouseup', () => {
+        state.isDragging = false;
+      });
+
+      // Touch drag
+      wrapper.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          state.isDragging = true;
+          state.lastMouseX = e.touches[0].clientX;
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (!state.isDragging || e.touches.length !== 1) return;
+        const deltaX = e.touches[0].clientX - state.lastMouseX;
+        state.modelRotation += deltaX * 0.02;
+        state.lastMouseX = e.touches[0].clientX;
+      }, { passive: true });
+
+      window.addEventListener('touchend', () => {
+        state.isDragging = false;
+      });
+    }
+  </script>
+</body>
+</html>
+

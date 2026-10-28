@@ -1,0 +1,132 @@
+# TableLens — Wayfinder Map
+
+<!-- label: wayfinder:map -->
+
+## Destination
+
+A production-ready, multi-tenant SaaS Flutter app called **TableLens**: a QR-triggered AR food menu platform for restaurants and cafés. Customers scan a table QR code, open a Flutter Web page, point their camera at the table, and swipe through 3D dish models overlaid on the camera feed — then send their order directly to the kitchen. Restaurant owners manage their menu, tables, and QR codes via a Flutter Web admin panel. The destination is a **fully-specified, buildable technical spec** clear enough for an agent or developer to implement end-to-end.
+
+## Notes
+
+- **Domain**: See `GLOSSARY.md` at root for all canonical terms (Venue, Dish, Table, AR Viewer, etc.)
+- **Stack**: Flutter Web + Android (one Dart codebase), Supabase (free tier: Auth + Postgres + Storage + Realtime)
+- **AR approach**: Camera overlay with 3D GLB models floating over live camera feed (Flutter Web via `model-viewer` HTML element or equivalent; Android via ARCore)
+- **Skills to consult each session**: `grilling`, `domain-modeling`
+- **Local markdown tracker**: Tickets live in `wayfinder/tickets/`. Status in YAML front-matter. Blocking edges listed explicitly.
+
+## Decisions so far
+
+### AR Rendering (T001 — done)
+
+| Platform | Package | AR Mode |
+|---|---|---|
+| Flutter Web (Android Chrome) | `model_viewer_plus ^1.12+` | Scene Viewer (ARCore) / WebXR |
+| Flutter Web (iOS Safari) | `model_viewer_plus ^1.12+` + USDZ sidecar | AR Quick Look |
+| Flutter Android (native) | `flutter_sceneview ^4.60+` | ARCore + Filament |
+
+- Do NOT use `ar_flutter_plugin` or `arcore_flutter_plugin` — both abandoned ~2022, incompatible with Dart 3 + AGP 8.
+- Fallback hierarchy: **AR overlay → 3D on background → Dish photo**.
+- GLB budget: ≤ 50k triangles, ≤ 3 MB Draco-compressed, textures ≤ 1024 px, one GLB active at a time.
+- Supabase GLB serving: `client.storage.from('dish-models').getPublicUrl(path)` via global CDN; upload with `cacheControl: '31536000'`.
+
+### 3D Model / Asset Strategy (T001 session — decided)
+
+- **TableLens does NOT handle 3D model creation or compression.** Venue owners are responsible for sourcing, creating, and optimizing their own GLB/USDZ files before upload.
+- Admin Panel provides: GLB upload button + USDZ upload button per Dish. No auto-compression, no photogrammetry in v1.
+- GLB budget guidelines will be documented for venue owners (≤ 3 MB, ≤ 50k triangles) but TableLens will not enforce them programmatically in v1.
+- Photogrammetry (auto-3D from photos) is explicitly **out of scope for v1** — deferred to v2 (consider Luma AI API).
+
+### iOS AR (T001 session — decided)
+
+- iOS Safari AR is **supported in v1** via AR Quick Look.
+- Admin Panel provides both a GLB upload and a USDZ upload per Dish.
+- `model_viewer_plus` will use `src` (GLB) for Web 3D rendering and `ios-src` (USDZ) for iOS AR Quick Look.
+- If no USDZ is uploaded, iOS users fall back to 3D-on-background (GLB via `<model-viewer>` browser rendering).
+
+### Android distribution (T001 session — decided)
+
+- Ship a **native Flutter Android app** from day one alongside Flutter Web.
+- Android native uses `flutter_sceneview ^4.60+` (ARCore + Filament) for the AR Viewer.
+- Flutter Web serves all other platforms (iOS, desktop, Android Chrome fallback).
+
+### Data Model / Supabase Schema (T002 — done)
+
+- **7 tables**: `venues`, `profiles`, `categories`, `dishes`, `tables`, `orders`, `line_items`. Full DDL in [T002](tickets/T002-data-model-design.md).
+- **PKs**: UUID (`gen_random_uuid()`) everywhere.
+- **Price**: `INTEGER` (smallest currency unit — paise/cents); divide by 100 for display.
+- **`venue_id` denormalized** on `dishes` and `orders` for simple, fast RLS.
+- **Snapshots**: `dish_name_snapshot` + `dish_price_snapshot` on `line_items` — frozen at submit time.
+- **`public.profiles`** (`id`, `venue_id` nullable, `created_at`) — auto-created by DB trigger on `auth.users` INSERT.
+- **Auth**: email + password for Venue Owners (v1); phone OTP deferred to v2.
+- **Storage**: two public buckets — `dish-models` (`{venue_id}/{dish_id}.glb`) and `dish-photos` (`{venue_id}/{dish_id}.jpg`). Store path in DB; reconstruct URL at read time.
+- **RLS**: public SELECT on `venues/categories/dishes/tables`; anonymous INSERT on `orders/line_items`; orders publicly readable by UUID (UUID = access token).
+- **Venue soft delete**: `venues.deleted_at`; hard cascade delete by operator via Supabase SQL only.
+- **Customer order persistence**: `localStorage` keyed by `{venue_id}_{table_number}`; static display on rescan (no Realtime on customer side).
+- **`sort_order`**: integer with gaps (10, 20, 30…).
+- **`theme` JSONB**: placeholder column, always NULL in v1.
+- **`tables.label`**: dropped in v1.
+
+### SaaS Routing & Hosting (T003 — done)
+
+- **URL format**: Canonical path routing for v1: `https://tablelens.app/v/{venue-slug}/table/{table-number}`. Avoids paid wildcard DNS/SSL tiers ($20/mo on Vercel/Netlify), runs locally out of the box.
+- **Hybrid router**: `go_router` inspects `Uri.base.host`; if a subdomain is present (e.g. `pizza-palace.tablelens.app/table/1`), it internally normalizes to `/v/pizza-palace/table/1`. Single internal route tree.
+- **Flutter path strategy**: `usePathUrlStrategy()` from `flutter_web_plugins/url_strategy.dart` (no `/#/` hash fragments).
+- **Hosting**: Cloudflare Pages free tier (unlimited bandwidth, 500 builds/mo, custom domain).
+- **SPA Rewrites**: `web/_redirects` file (`/* /index.html 200`).
+- **Android App Links**: Static `web/.well-known/assetlinks.json` deployed to root domain; table QR scans trigger native Android companion app if installed, or fall back to Chrome WebXR.
+- **Single hosted build**: Top-level routes `/admin`, `/login`, `/onboarding`, `/kitchen`, `/v/:slug/table/:tableNumber`.
+- **Route guards**: `/admin/*` and `/kitchen` require Supabase auth. Users with `profiles.venue_id == null` are redirected to `/onboarding`. Customer table routes are public.
+- **QR encoding**: `https://{BASE_URL}/v/{venue-slug}/table/{table-number}` without query parameters for minimal QR matrix density and fast scanning. `--dart-define=BASE_URL=tablelens.app`.
+- **Resolution pipeline**: 2-step lookup (venue slug lookup → table lookup). Specific error screens for `VenueNotFoundScreen` and `TableNotFoundScreen`. Concurrently hydrate previous order from `localStorage` (`{venue_id}_{table_number}`).
+
+### Supabase Realtime & Kitchen Dashboard Architecture (T004 — done)
+
+- **Subscription pattern**: Granular Channel API (`supabase.channel('kitchen-orders-${venueId}').onPostgresChanges(...)`) over `.stream()`.
+  - `.stream()` lacks relational join support and does not cleanly eject updated rows matching new statuses.
+  - Channel API provides explicit event hooks: audio alert chime on `INSERT`, animated card dismissal on `UPDATE` (`status = 'done'`).
+- **Relational data resolution**:
+  - `table_number`: Preload & cache `tables` (`table_id -> table_number`) in memory on dashboard initialization (10–50 tables per venue).
+  - `line_items`: Initial pending orders hydrated via REST (`select('*, line_items(*)')`). Newly arriving orders fetch line items on demand via REST on `INSERT` event.
+  - Recommended schema tweak for T006: Denormalize `table_number` directly onto `orders` at submission time to eliminate the table lookup completely.
+- **Free tier capacity**:
+  - 200 concurrent WebSocket connections (Free Tier). Because customer AR viewers do not use Realtime, only kitchen tablets (1–5 per venue) connect. Provides 40x–200x headroom.
+  - 100 msg/sec & 2,000,000 msgs/month included. A 60 order/hour rush consumes ~0.02 msg/sec (< 1% of monthly quota).
+- **Latency**: Sub-second end-to-end latency (**~150–350 ms** from customer tap to kitchen card appearance; WAL to WebSocket is ~20–80 ms).
+- **Database configuration**:
+  - `ALTER PUBLICATION supabase_realtime ADD TABLE public.orders;`
+  - `ALTER TABLE public.orders REPLICA IDENTITY FULL;`
+  - RLS policy `orders_owner_all` automatically isolates realtime events by venue at the gateway level.
+- **Resilience & fallback**:
+  - Auto-reconnect with exponential backoff built into `supabase_flutter: ^2.8+`.
+  - UI connection status indicator (`SUBSCRIBED` vs `CLOSED`/`TIMED_OUT`).
+  - 60-second silent background reconciliation polling + 15-second polling fallback during prolonged disconnects.
+  - Manual pull-to-refresh for kitchen staff.
+- **Browser audio constraint**: Browser autoplay security blocks sound until first user gesture; Kitchen Dashboard requires a "Start Shift" / "Enter Kitchen" tap button to unlock Web Audio API before orders begin sounding chimes.
+
+### AR Viewer UX & Interaction Design (T005 — done)
+
+- **Prototype delivered**: Interactive 3-variant prototype at `prototypes/t005_ar_viewer/index.html` (zero-dependency HTML/JS/CSS).
+- **Primary layout**: **Variant A ("Floating Lens")** selected as primary. Full-bleed camera feed, 3D model anchored lower-center (48% y-offset, 1.0–1.5 rpm auto-rotation, drag-to-orbit, pinch-to-scale), top category chip pill bar, and floating frosted glass bottom card.
+- **Swipe gestures**: Horizontal viewport swipe (threshold 40px drag or >300 dp/s fling) cycles dishes within category; 180ms ease-out tilt/slide transition.
+- **Category switching**: Tapping category chip highlights pill, scrolls into view, and resets dish index to 0.
+- **Cart & Order Flow**: Floating Cart FAB at bottom-right with animated item counter. Slides up cart bottom sheet with itemized line items, inline quantity steppers `[-] [Qty] [+]`, and per-item special request input.
+- **Order Submission**: Freezes line item snapshots (`dish_name_snapshot`, `dish_price_snapshot`), dispatches via Supabase REST, caches order token to `localStorage` (`{venue_id}_{table_number}`), displays celebration confirmation modal with Table number and 15–20 min wait estimate.
+- **Error States & Fallbacks**:
+  - Camera permission denied: Graceful fallback to **Studio 3D Backdrop Mode** (ambient dining lighting on dark gradient) with no broken UI.
+  - Empty category: Suggests active categories with dishes.
+  - Submit network error: Preserves cart in memory and offers immediate retry banner.
+
+## Not yet specified
+
+- CI/CD pipeline design
+- Per-venue theming depth (colours, fonts, logo — deferred to v2)
+- **Venue onboarding flow** — how/when `venues` row is created after signup and `profiles.venue_id` is set (flagged as T010)
+- Android app distribution (Play Store, direct APK, or PWA install only)
+- Testing strategy (unit, widget, integration)
+
+## Out of scope
+
+- Payment gateway (explicitly excluded — customers pay at the counter after eating)
+- Dish variants / sizes (deferred to v2)
+- App Store / Play Store submission (v1 is browser-primary; Android is companion only)
+- Customer accounts / loyalty system
