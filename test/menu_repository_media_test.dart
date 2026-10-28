@@ -101,6 +101,7 @@ void main() {
         dishId: 'dish-101',
         bytes: [1, 2, 3],
         extension: 'jpg',
+        bucket: 'dish-photos',
       );
       expect(photoPath, 'v-demo-kitchen/dish-101.jpg');
 

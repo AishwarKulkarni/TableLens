@@ -5,6 +5,7 @@ import '../../../../gateway/tablelens_gateway.dart';
 import '../../../../services/asset_file_picker.dart';
 import '../../../../utils/menu_media_validator.dart';
 import '../../../../utils/menu_pricing.dart';
+import '../../../../utils/uuid_generator.dart';
 
 /// 480px Slide-Over Drawer for adding and editing Dishes.
 class DishEditDrawer extends StatefulWidget {
@@ -231,39 +232,42 @@ class _DishEditDrawerState extends State<DishEditDrawer> {
     setState(() => _isSaving = true);
 
     try {
-      final dishId = widget.dish?.id ?? 'dish-${DateTime.now().millisecondsSinceEpoch}';
+      final dishId = widget.dish?.id ?? UuidUtils.generate();
 
       String? finalPhotoPath = _photoPath;
       String? finalGlbPath = _modelGlbPath;
       String? finalUsdzPath = _modelUsdzPath;
 
-      // Upload staged photo if present
+      // Upload staged photo if present (routes to dish-photos bucket)
       if (_stagedPhoto != null) {
         finalPhotoPath = await widget.gateway.storageService.uploadDishAsset(
           venueId: widget.venueId,
           dishId: dishId,
           bytes: _stagedPhoto!.bytes,
           extension: _stagedPhoto!.extension,
+          bucket: 'dish-photos',
         );
       }
 
-      // Upload staged GLB if present
+      // Upload staged GLB if present (routes to dish-models bucket)
       if (_stagedGlb != null) {
         finalGlbPath = await widget.gateway.storageService.uploadDishAsset(
           venueId: widget.venueId,
           dishId: dishId,
           bytes: _stagedGlb!.bytes,
           extension: 'glb',
+          bucket: 'dish-models',
         );
       }
 
-      // Upload staged USDZ if present
+      // Upload staged USDZ if present (routes to dish-models bucket)
       if (_stagedUsdz != null) {
         finalUsdzPath = await widget.gateway.storageService.uploadDishAsset(
           venueId: widget.venueId,
           dishId: dishId,
           bytes: _stagedUsdz!.bytes,
           extension: 'usdz',
+          bucket: 'dish-models',
         );
       }
 
@@ -443,6 +447,12 @@ class _DishEditDrawerState extends State<DishEditDrawer> {
               removeKey: const ValueKey('remove_photo_btn'),
               onPick: _pickPhoto,
               onRemove: () {
+                if (_photoPath != null) {
+                  widget.gateway.storageService.deleteAsset(
+                    bucket: 'dish-photos',
+                    path: _photoPath!,
+                  );
+                }
                 setState(() {
                   _stagedPhoto = null;
                   _photoPath = null;
@@ -465,6 +475,12 @@ class _DishEditDrawerState extends State<DishEditDrawer> {
               removeKey: const ValueKey('remove_glb_btn'),
               onPick: _pickGlb,
               onRemove: () {
+                if (_modelGlbPath != null) {
+                  widget.gateway.storageService.deleteAsset(
+                    bucket: 'dish-models',
+                    path: _modelGlbPath!,
+                  );
+                }
                 setState(() {
                   _stagedGlb = null;
                   _modelGlbPath = null;
@@ -487,6 +503,12 @@ class _DishEditDrawerState extends State<DishEditDrawer> {
               removeKey: const ValueKey('remove_usdz_btn'),
               onPick: _pickUsdz,
               onRemove: () {
+                if (_modelUsdzPath != null) {
+                  widget.gateway.storageService.deleteAsset(
+                    bucket: 'dish-models',
+                    path: _modelUsdzPath!,
+                  );
+                }
                 setState(() {
                   _stagedUsdz = null;
                   _modelUsdzPath = null;

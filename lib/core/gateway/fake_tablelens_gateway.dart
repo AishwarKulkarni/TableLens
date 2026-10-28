@@ -5,6 +5,7 @@ import '../domain/models/dish.dart';
 import '../domain/models/order.dart';
 import '../domain/models/order_draft.dart';
 import '../domain/models/user_session.dart';
+import '../utils/menu_pricing.dart';
 import '../utils/table_url_service.dart';
 import 'tablelens_gateway.dart';
 
@@ -228,11 +229,12 @@ class FakeMenuRepository implements MenuRepository {
 
   @override
   Future<void> reorderCategories(String venueId, List<String> categoryIds) async {
+    final gaps = MenuPricing.computeGapSortOrders(categoryIds.length);
     for (int i = 0; i < categoryIds.length; i++) {
       final id = categoryIds[i];
       final cat = _categories[id];
       if (cat != null) {
-        _categories[id] = cat.copyWith(sortOrder: (i + 1) * 10);
+        _categories[id] = cat.copyWith(sortOrder: gaps[i]);
       }
     }
   }
@@ -354,9 +356,10 @@ class FakeStorageService implements StorageService {
     required String dishId,
     required List<int> bytes,
     required String extension,
+    String bucket = 'dish-models',
   }) async {
     final path = '$venueId/$dishId.$extension';
-    _storage['dish-models/$path'] = bytes;
+    _storage['$bucket/$path'] = bytes;
     return path;
   }
 

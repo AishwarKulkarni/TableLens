@@ -4,6 +4,7 @@ import '../../../domain/models/menu_category.dart';
 import '../../../gateway/tablelens_gateway.dart';
 import '../../../services/asset_file_picker.dart';
 import '../../../utils/menu_pricing.dart';
+import '../../../utils/uuid_generator.dart';
 import '../../tablelens_gateway_scope.dart';
 import 'widgets/dish_edit_drawer.dart';
 
@@ -127,7 +128,7 @@ class _AdminMenuScreenState extends State<AdminMenuScreen> {
     if (result != null && result.isNotEmpty) {
       final maxSort = _categories.fold<int>(0, (max, c) => c.sortOrder > max ? c.sortOrder : max);
       final newCat = MenuCategory(
-        id: 'cat-${DateTime.now().millisecondsSinceEpoch}',
+        id: UuidUtils.generate(),
         venueId: _currentVenueId,
         name: result,
         sortOrder: maxSort + 10,
@@ -589,14 +590,32 @@ class _AdminMenuScreenState extends State<AdminMenuScreen> {
               const SizedBox(width: 12),
 
               // Thumbnail
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade200,
-                  borderRadius: BorderRadius.circular(8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade200,
+                  ),
+                  child: dish.photoPath != null
+                      ? Image.network(
+                          _gateway?.storageService.getAssetPublicUrl(
+                                bucket: 'dish-photos',
+                                path: dish.photoPath!,
+                              ) ??
+                              '',
+                          width: 60,
+                          height: 60,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.restaurant,
+                            color: Colors.grey,
+                            size: 28,
+                          ),
+                        )
+                      : const Icon(Icons.restaurant, color: Colors.grey, size: 28),
                 ),
-                child: const Icon(Icons.restaurant, color: Colors.grey, size: 28),
               ),
               const SizedBox(width: 16),
 

@@ -55,6 +55,7 @@ abstract class StorageService {
     required String dishId,
     required List<int> bytes,
     required String extension,
+    String bucket = 'dish-models',
   });
 
   Future<String> uploadVenueAsset({
