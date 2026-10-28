@@ -64,3 +64,4 @@ class QrMatrixService {
     return physicalQrWidthCm * 10.0;
   }
 }
+

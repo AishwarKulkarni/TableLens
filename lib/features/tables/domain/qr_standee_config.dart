@@ -114,3 +114,4 @@ class QrStandeeConfig {
   /// Printable footer text showing URL.
   String get displayUrlText => canonicalUrl.replaceFirst(RegExp(r'^https?://'), '');
 }
+

@@ -14,3 +14,4 @@ class UrlConstants {
   /// Lowercase alphanumeric characters and single internal hyphens only.
   static final RegExp venueSlugRegex = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
 }
+

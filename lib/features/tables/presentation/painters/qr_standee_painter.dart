@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../domain/qr_standee_config.dart';
 import '../../services/qr_export_service.dart';
@@ -53,7 +52,8 @@ class QrStandeePainter extends CustomPainter {
       fontWeight: FontWeight.w800,
       color: accentColor,
       letterSpacing: 4.0,
-      center: Offset(w / 2, (layout.headerRect.top + layout.headerRect.bottom) / 2),
+      center:
+          Offset(w / 2, (layout.headerRect.top + layout.headerRect.bottom) / 2),
     );
 
     // 3. Draw Venue Name
@@ -64,7 +64,8 @@ class QrStandeePainter extends CustomPainter {
       fontWeight: FontWeight.w700,
       color: primaryTextColor,
       letterSpacing: 1.5,
-      center: Offset(w / 2, (layout.venueTitleRect.top + layout.venueTitleRect.bottom) / 2),
+      center: Offset(w / 2,
+          (layout.venueTitleRect.top + layout.venueTitleRect.bottom) / 2),
     );
 
     // 4. Draw Table Number Badge Pill
@@ -74,7 +75,8 @@ class QrStandeePainter extends CustomPainter {
       layout.tablePillRect.right,
       layout.tablePillRect.bottom,
     );
-    final pillRRect = RRect.fromRectAndRadius(pillRect, Radius.circular(pillRect.height / 2));
+    final pillRRect =
+        RRect.fromRectAndRadius(pillRect, Radius.circular(pillRect.height / 2));
     final pillPaint = Paint()..color = const Color(0xFFF1F5F9);
     canvas.drawRRect(pillRRect, pillPaint);
 
@@ -95,7 +97,8 @@ class QrStandeePainter extends CustomPainter {
       layout.qrBoxRect.right,
       layout.qrBoxRect.bottom,
     );
-    final qrBoxRRect = RRect.fromRectAndRadius(qrBoxRect, const Radius.circular(24));
+    final qrBoxRRect =
+        RRect.fromRectAndRadius(qrBoxRect, const Radius.circular(24));
     final qrBoxBg = Paint()..color = Colors.white;
     final qrBoxBorder = Paint()
       ..color = const Color(0xFFCBD5E1)
@@ -105,9 +108,12 @@ class QrStandeePainter extends CustomPainter {
     canvas.drawRRect(qrBoxRRect, qrBoxBorder);
 
     // In widget mode or full render, draw finder patterns & placeholder grid
-    _drawFinderPattern(canvas, qrBoxRect.left + 40, qrBoxRect.top + 40, 80, qrModuleColor);
-    _drawFinderPattern(canvas, qrBoxRect.right - 120, qrBoxRect.top + 40, 80, qrModuleColor);
-    _drawFinderPattern(canvas, qrBoxRect.left + 40, qrBoxRect.bottom - 120, 80, qrModuleColor);
+    _drawFinderPattern(
+        canvas, qrBoxRect.left + 40, qrBoxRect.top + 40, 80, qrModuleColor);
+    _drawFinderPattern(
+        canvas, qrBoxRect.right - 120, qrBoxRect.top + 40, 80, qrModuleColor);
+    _drawFinderPattern(
+        canvas, qrBoxRect.left + 40, qrBoxRect.bottom - 120, 80, qrModuleColor);
 
     // 6. Draw 3-Step Customer CTAs
     final ctaTop = layout.ctaSectionRect.top;
@@ -137,13 +143,15 @@ class QrStandeePainter extends CustomPainter {
       fontWeight: FontWeight.w500,
       color: const Color(0xFF64748B),
       letterSpacing: 1.0,
-      center: Offset(w / 2, (layout.footerRect.top + layout.footerRect.bottom) / 2),
+      center:
+          Offset(w / 2, (layout.footerRect.top + layout.footerRect.bottom) / 2),
     );
 
     canvas.restore();
   }
 
-  void _drawFinderPattern(Canvas canvas, double x, double y, double size, Color color) {
+  void _drawFinderPattern(
+      Canvas canvas, double x, double y, double size, Color color) {
     final outerPaint = Paint()
       ..color = color
       ..style = PaintingStyle.fill;
@@ -154,7 +162,8 @@ class QrStandeePainter extends CustomPainter {
       ..style = PaintingStyle.fill;
     final innerMargin = size * (1.0 / 7.0);
     canvas.drawRect(
-      Rect.fromLTWH(x + innerMargin, y + innerMargin, size - 2 * innerMargin, size - 2 * innerMargin),
+      Rect.fromLTWH(x + innerMargin, y + innerMargin, size - 2 * innerMargin,
+          size - 2 * innerMargin),
       innerWhite,
     );
 
@@ -163,7 +172,8 @@ class QrStandeePainter extends CustomPainter {
       ..style = PaintingStyle.fill;
     final centerMargin = size * (2.0 / 7.0);
     canvas.drawRect(
-      Rect.fromLTWH(x + centerMargin, y + centerMargin, size - 2 * centerMargin, size - 2 * centerMargin),
+      Rect.fromLTWH(x + centerMargin, y + centerMargin, size - 2 * centerMargin,
+          size - 2 * centerMargin),
       centerPaint,
     );
   }
@@ -193,7 +203,8 @@ class QrStandeePainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     );
     textPainter.layout();
-    final offset = Offset(center.dx - (textPainter.width / 2), center.dy - (textPainter.height / 2));
+    final offset = Offset(center.dx - (textPainter.width / 2),
+        center.dy - (textPainter.height / 2));
     textPainter.paint(canvas, offset);
   }
 

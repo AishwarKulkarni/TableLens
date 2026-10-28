@@ -1,6 +1,6 @@
 // Test suite for Seam 3: QrMatrixService
-import '../lib/features/tables/domain/qr_standee_config.dart';
-import '../lib/features/tables/services/qr_matrix_service.dart';
+import 'package:ar_menu/features/tables/domain/qr_standee_config.dart';
+import 'package:ar_menu/features/tables/services/qr_matrix_service.dart';
 
 void main() {
   int passed = 0;
@@ -47,21 +47,21 @@ void main() {
 
   test('calculates module pixel dimensions with 4-module quiet zone', () {
     // 680 px total QR area, Version 4 (33 modules) + 2 * 4 quiet zone = 41 total grid units
-    final totalUnits = 33 + (2 * 4); // 41
+    const totalUnits = 33 + (2 * 4); // 41
     final moduleSize = QrMatrixService.calculateModuleSize(
       totalBoxPx: 680.0,
       version: 4,
       quietZoneModules: 4,
     );
 
-    final expected = 680.0 / totalUnits;
+    const expected = 680.0 / totalUnits;
     expect((moduleSize - expected).abs() < 0.001, 'module size is 680 / 41 (~16.58 px)');
     expect(moduleSize >= 10.0, 'module size at 300 DPI is generously large (> 10 px) for camera autofocus');
   });
 
   test('evaluates scan distance capability (10:1 viewing ratio)', () {
     // At 300 DPI, 680 px QR code has physical width: (680 / 300) * 2.54 = 5.75 cm
-    final physicalWidthCm = (680.0 / 300.0) * 2.54;
+    const physicalWidthCm = (680.0 / 300.0) * 2.54;
     final maxRecommendedDistanceCm = QrMatrixService.calculateMaxScanningDistanceCm(physicalWidthCm);
 
     // 10:1 ratio gives ~57.5 cm max scanning distance (covers seated diner table reach of 35-50 cm)
@@ -74,3 +74,4 @@ void main() {
     throw Exception('Tests failed');
   }
 }
+

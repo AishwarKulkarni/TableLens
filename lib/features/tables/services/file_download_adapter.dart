@@ -7,3 +7,4 @@ abstract class FileDownloadAdapter {
     required String mimeType,
   });
 }
+

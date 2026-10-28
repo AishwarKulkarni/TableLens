@@ -1,5 +1,5 @@
 // Test suite for Seam 2: QrStandeeConfig
-import '../lib/features/tables/domain/qr_standee_config.dart';
+import 'package:ar_menu/features/tables/domain/qr_standee_config.dart';
 
 void main() {
   int passed = 0;
@@ -136,3 +136,4 @@ void main() {
     throw Exception('Tests failed');
   }
 }
+

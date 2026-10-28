@@ -1,7 +1,7 @@
 // Test suite for Seam 4: QrExportService & FileDownloadAdapter
-import '../lib/features/tables/domain/qr_standee_config.dart';
-import '../lib/features/tables/services/file_download_adapter.dart';
-import '../lib/features/tables/services/qr_export_service.dart';
+import 'package:ar_menu/features/tables/domain/qr_standee_config.dart';
+import 'package:ar_menu/features/tables/services/file_download_adapter.dart';
+import 'package:ar_menu/features/tables/services/qr_export_service.dart';
 
 class MockFileDownloadAdapter implements FileDownloadAdapter {
   String? downloadedFilename;

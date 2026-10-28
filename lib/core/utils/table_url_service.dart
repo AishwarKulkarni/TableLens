@@ -82,3 +82,4 @@ class TableUrlService {
     return uri.hasAbsolutePath ? uri.path : rawUrlOrPath;
   }
 }
+

@@ -1,5 +1,5 @@
 // Test suite for Seam 1: TableUrlService
-import '../lib/core/utils/table_url_service.dart';
+import 'package:ar_menu/core/utils/table_url_service.dart';
 
 void main() {
   int passed = 0;
@@ -138,3 +138,4 @@ void main() {
     throw Exception('Tests failed');
   }
 }
+

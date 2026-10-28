@@ -209,3 +209,4 @@ class _TableQrStandeeCardState extends State<TableQrStandeeCard> {
     );
   }
 }
+
