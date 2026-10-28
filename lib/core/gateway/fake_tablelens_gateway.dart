@@ -378,5 +378,13 @@ class FakeStorageService implements StorageService {
   }) {
     return 'https://storage.tablelens.app/$bucket/$path';
   }
+
+  @override
+  Future<void> deleteAsset({
+    required String bucket,
+    required String path,
+  }) async {
+    _storage.remove('$bucket/$path');
+  }
 }
 

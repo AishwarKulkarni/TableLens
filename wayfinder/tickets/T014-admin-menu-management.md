@@ -2,8 +2,8 @@
 id: T014
 title: "Menu management — categories & dish CRUD with media uploads"
 type: task
-status: ready-for-agent
-assigned: -
+status: done
+assigned: agent
 blocked-by: [T013]
 blocks: [T017]
 ---
@@ -19,16 +19,16 @@ Complete menu management inside the Admin Panel (`/admin/menu`). Allows venue ow
 
 **Blocked by:** [T013](T013-auth-and-venue-onboarding.md)
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Acceptance Criteria
 
-- [ ] Category tab bar with create dialog and inline rename.
-- [ ] Drag-to-reorder categories updates `sort_order` with gaps of 10 (`10, 20, 30...`).
-- [ ] Category deletion guard: UI blocks deleting categories with dishes (shows informative tooltip: *"Move or delete all dishes in this category first"*).
-- [ ] Dish list within active category displaying thumbnail, name, description, currency-formatted price, model status badges (`GLB`, `USDZ`), and availability switch.
-- [ ] Availability switch updates `dishes.is_available` in real-time.
-- [ ] Slide-over Add/Edit Dish drawer (480px width) containing:
+- [x] Category tab bar with create dialog and inline rename.
+- [x] Drag-to-reorder categories updates `sort_order` with gaps of 10 (`10, 20, 30...`).
+- [x] Category deletion guard: UI blocks deleting categories with dishes (shows informative tooltip: *"Move or delete all dishes in this category first"*).
+- [x] Dish list within active category displaying thumbnail, name, description, currency-formatted price, model status badges (`GLB`, `USDZ`), and availability switch.
+- [x] Availability switch updates `dishes.is_available` in real-time.
+- [x] Slide-over Add/Edit Dish drawer (480px width) containing:
   - Dish Name (≤60 chars)
   - Description (≤250 chars)
   - Price (entered in decimals, converted to/from integer paise)
@@ -36,6 +36,6 @@ Complete menu management inside the Admin Panel (`/admin/menu`). Allows venue ow
   - Photo file picker (≤5 MB, uploads to `dish-photos` bucket)
   - GLB 3D model file picker (≤10 MB, uploads to `dish-models` bucket with soft warning if >3 MB)
   - USDZ model file picker (≤10 MB, uploads to `dish-models` bucket)
-- [ ] Storage upload adapter saves assets deterministically at `{venue_id}/{dish_id}.{ext}`.
-- [ ] Tests verify category reordering gap math, deletion prevention on non-empty categories, price paise conversion, and dish creation.
+- [x] Storage upload adapter saves assets deterministically at `{venue_id}/{dish_id}.{ext}`.
+- [x] Tests verify category reordering gap math, deletion prevention on non-empty categories, price paise conversion, and dish creation.
 

@@ -67,6 +67,11 @@ abstract class StorageService {
     required String bucket,
     required String path,
   });
+
+  Future<void> deleteAsset({
+    required String bucket,
+    required String path,
+  });
 }
 
 /// High-Level Domain Gateway Seam unifying all TableLens core services.

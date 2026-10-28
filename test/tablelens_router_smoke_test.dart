@@ -104,7 +104,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Admin Menu Management'), findsOneWidget);
+      expect(find.text('Menu Management'), findsOneWidget);
     });
 
     testWidgets('mounts nested admin subroutes /admin/tables', (tester) async {
