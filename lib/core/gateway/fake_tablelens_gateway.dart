@@ -107,6 +107,10 @@ class FakeAuthVenueService implements AuthVenueService {
 
   @override
   Future<AuthResult> signIn({required String email, required String password}) async {
+    if (password == 'wrongpassword' || email == 'invalid@test.com') {
+      return const AuthResult.failure('Invalid email or password');
+    }
+
     if (email == 'owner@demokitchen.com' && password == 'password123') {
       _currentUser = const UserSession(
         id: 'user-demo-owner',

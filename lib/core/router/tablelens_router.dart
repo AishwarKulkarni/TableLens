@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../constants/url_constants.dart';
@@ -13,6 +14,23 @@ import '../presentation/screens/admin/admin_menu_screen.dart';
 import '../presentation/screens/admin/admin_tables_screen.dart';
 import '../presentation/screens/admin/admin_orders_screen.dart';
 import '../presentation/screens/admin/admin_settings_screen.dart';
+
+/// Adapter converting a broadcast stream of auth changes into a [Listenable] for [GoRouter].
+class _AuthRefreshNotifier extends ChangeNotifier {
+  late final StreamSubscription<dynamic> _subscription;
+
+  _AuthRefreshNotifier(Stream<dynamic> stream) {
+    _subscription = stream.asBroadcastStream().listen((_) {
+      notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}
 
 /// Central application router configuring GoRouter with path URL strategy,
 /// hybrid subdomain normalization, and role-based route guards.
@@ -39,9 +57,12 @@ class TableLensRouter {
         ? normalizeLocation(rawLocation: initialLocation, rootDomain: rootDomain)
         : '/';
 
+    final effectiveRefreshListenable = refreshListenable ??
+        _AuthRefreshNotifier(gateway.authService.authStateChanges);
+
     return GoRouter(
       initialLocation: startLocation,
-      refreshListenable: refreshListenable,
+      refreshListenable: effectiveRefreshListenable,
       redirect: (BuildContext context, GoRouterState state) {
         final user = gateway.authService.currentUser;
         final venueId = gateway.authService.currentVenueId;
@@ -84,12 +105,15 @@ class TableLensRouter {
           path: '/login',
           builder: (context, state) {
             final redirect = state.uri.queryParameters['redirect'];
-            return LoginScreen(redirect: redirect);
+            return LoginScreen(
+              redirect: redirect,
+              authService: gateway.authService,
+            );
           },
         ),
         GoRoute(
           path: '/onboarding',
-          builder: (context, state) => const OnboardingScreen(),
+          builder: (context, state) => OnboardingScreen(authService: gateway.authService),
         ),
         GoRoute(
           path: '/kitchen',
@@ -109,7 +133,10 @@ class TableLensRouter {
         ),
         ShellRoute(
           builder: (context, state, child) {
-            return AdminShellScaffold(child: child);
+            return AdminShellScaffold(
+              authService: gateway.authService,
+              child: child,
+            );
           },
           routes: [
             GoRoute(

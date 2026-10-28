@@ -61,6 +61,13 @@ void main() {
     expect(!TableUrlService.isValidVenueSlug('pizza@palace'), 'symbols are invalid');
   });
 
+  test('sanitizes venue name text into valid lowercase hyphenated slug', () {
+    expect(TableUrlService.sanitizeSlug('Trattoria Bella!') == 'trattoria-bella', 'symbols and spaces sanitized');
+    expect(TableUrlService.sanitizeSlug('  Cafe & Bistro 101  ') == 'cafe-bistro-101', 'leading/trailing spaces and symbols sanitized');
+    expect(TableUrlService.sanitizeSlug('Pizza-Palace') == 'pizza-palace', 'uppercase lowercased');
+    expect(TableUrlService.sanitizeSlug('--Double--Hyphen--') == 'double-hyphen', 'consecutive and edge hyphens stripped');
+  });
+
   test('validates table numbers (must be >= 1)', () {
     expect(TableUrlService.isValidTableNumber(1), 'table 1 is valid');
     expect(TableUrlService.isValidTableNumber(42), 'table 42 is valid');

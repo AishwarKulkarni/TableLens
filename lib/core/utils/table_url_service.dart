@@ -12,6 +12,14 @@ class TableUrlService {
     return UrlConstants.venueSlugRegex.hasMatch(slug);
   }
 
+  /// Sanitizes raw user input into a lowercase, hyphenated slug.
+  static String sanitizeSlug(String text) {
+    var slug = text.trim().toLowerCase();
+    slug = slug.replaceAll(RegExp(r'[^a-z0-9]+'), '-');
+    slug = slug.replaceAll(RegExp(r'^-+|-+$'), '');
+    return slug;
+  }
+
   /// Validates whether a table number is valid (must be a positive integer >= 1).
   static bool isValidTableNumber(int tableNumber) {
     return tableNumber >= 1;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../gateway/tablelens_gateway.dart';
 import '../router/tablelens_router.dart';
+import 'tablelens_gateway_scope.dart';
 
 /// Root application widget for TableLens.
 class TableLensApp extends StatefulWidget {
@@ -25,16 +26,19 @@ class _TableLensAppState extends State<TableLensApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'TableLens',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFFF5722), // TableLens Warm Coral
+    return TableLensGatewayScope(
+      gateway: widget.gateway,
+      child: MaterialApp.router(
+        title: 'TableLens',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFFFF5722), // TableLens Warm Coral
+          ),
+          useMaterial3: true,
         ),
-        useMaterial3: true,
+        routerConfig: router,
       ),
-      routerConfig: router,
     );
   }
 }
