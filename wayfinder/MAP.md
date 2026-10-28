@@ -126,6 +126,89 @@ A production-ready, multi-tenant SaaS Flutter app called **TableLens**: a QR-tri
   - `supabase/seed.sql`: Local development seed data with demo venue ("Demo Kitchen", `demo-kitchen`), demo owner account (`owner@demokitchen.com` / `password123`), 3 tables, 2 categories ("Starters", "Mains"), 4 dishes with prices in paise, and sample pending order for Table 1.
   - `test/schema_validation_test.js`: 48-assertion test suite verifying migration integrity and constraints.
 
+### Admin Panel UX & Operations (T007 — done)
+
+- **Detailed Technical Specification**: Complete spec and ASCII mockups documented in [T007](tickets/T007-admin-panel-spec.md).
+- **Navigation & Responsive Shell**:
+  - Desktop (≥768px): Fixed 240px sidebar with links to Dashboard, Menu, Tables & QR, Order History, Settings; top bar with Venue Name, external preview button `View Live Menu` (`/v/:slug/table/1`), and `Kitchen View` shortcut (`/kitchen`).
+  - Mobile (<768px): Collapses sidebar into an off-canvas drawer.
+- **Authentication**: Email + password login card (`/login`) via Supabase Auth with persistent session storage; self-service automated password reset deferred to v2 with a support contact fallback.
+- **Dashboard Overview**: Three KPI cards (Today's Orders, Today's Revenue in paise-to-currency, Active Tables), quick action buttons (`+ New Dish`, `+ Add Table`, `Launch Kitchen Display`), and recent 5 orders table.
+- **Menu Management**:
+  - Horizontal category tab bar with drag reordering, spaced by 10 (`10, 20, 30...`).
+  - Category deletion safety: UI strictly blocks deleting non-empty categories (tooltip: *"Move or delete all dishes in this category first"*) to prevent cascading wipes.
+  - Dishes list with drag handles and availability switch. When `is_available = false`, the dish remains visible in AR Viewer with a translucent *"Sold Out"* badge and disabled order button.
+  - Add/Edit Dish slide-over drawer (480px width): Dish Name (≤60 chars), Description (≤250 chars), Price (entered in decimals, stored as integer paise), Photo (≤5 MB, `dish-photos`), GLB Model (≤10 MB, soft warning if >3 MB, `dish-models`), and optional USDZ (≤10 MB, `dish-models`).
+  - Deterministic storage paths: `{venue_id}/{dish_id}.{ext}`. Overwrites on update, sets DB column to `NULL` and removes object on explicit deletion.
+- **Table Management & QR Generation**:
+  - Auto-increments next table to `MAX(table_number) + 1` with manual override.
+  - Enforces DB `ON DELETE RESTRICT`: table deletion disabled if table has ≥1 historical order; allowed only if 0 orders exist.
+  - Single QR download: 300 DPI high-res printable PNG.
+  - Batch QR export: Client-side print-ready A4 PDF via `pdf` and `printing` packages, 2x2 grid (4 A6 cards per page) with dashed cut guides.
+- **Order History**:
+  - Paginated REST query (20 orders per page, ordered by `submitted_at DESC`) with date and table filters, zero Realtime WebSocket overhead to preserve free-tier socket quota.
+  - Expandable rows displaying frozen snapshot dish names and prices.
+  - Client-side "Export to CSV" button.
+- **Venue Settings**:
+  - Editable Venue Name, read-only immutable Venue Slug with "Copy Live URL" button, read-only Currency (`INR`), and read-only Owner Email.
+  - Custom colors and logo uploads explicitly deferred to v2.
+
+### Kitchen Dashboard UX & Real-Time Operations (T008 — done)
+
+- **Detailed Technical Specification**: Complete spec and ASCII layouts documented in [T008](tickets/T008-kitchen-dashboard-spec.md).
+- **Route & Authentication**:
+  - Hosted at top-level route `/kitchen`, guarded by Supabase Auth.
+  - Authenticates using Venue Owner credentials; JWT session cached in `localStorage` across reboots and shifts. Unauthenticated visits redirect to `/login?redirect=/kitchen`.
+  - Top bar includes quick-navigation link back to `/admin`.
+- **Queue Layout & Chronological Sorting**:
+  - Strict **First-In-First-Out (FIFO)** ordering: oldest pending order sits at top-left (position #1) to prioritize longest-waiting diners.
+  - Responsive multi-column auto-fitting grid (1 column on phones, 2 columns on 10"–11" tablets, 3–4 columns on desktop/1080p+ screens) with smooth vertical scrolling.
+  - Multiple orders placed from the same table are rendered as discrete ticket cards with independent timestamps and bump buttons.
+- **Card Anatomy & Urgency Alerting**:
+  - Prominent Table Number badge (`TABLE 4`).
+  - Real-time elapsed wait timer (`MM:SS`) with 3-tier dynamic color shifts: **Green** (< 10m), **Amber** (10–20m), **Pulsing Red** (> 20m).
+  - High-visibility quantity pills (`[ 2x ]`) and dish names from frozen `dish_name_snapshot`.
+  - Amber warning callout box with icon (`⚠️`) for `special_request` notes.
+  - Interactive tap-to-strikethrough per dish row (in-memory local component state) for line cooks to track plated items.
+- **Bump Interaction & Multi-Device Concurrency**:
+  - Large full-width `[ MARK DONE ✓ ]` button (min 56px height) triggers 200ms optimistic exit animation and updates DB (`status = 'done'`, `completed_at = NOW()`).
+  - 5-second floating "Undo" snackbar to immediately reverse accidental bumps.
+  - Multi-tablet synchronization: Supabase Realtime `UPDATE` dismisses the card on all connected kitchen tablets with a brief confirmation banner.
+- **Audio Alerts & Web Audio API**:
+  - Synthesized two-tone pleasant kitchen chime (880 Hz → 1175 Hz) via Web Audio API (zero external asset downloads or network latency).
+  - "Start Shift" modal unlocks browser autoplay security on initial load.
+  - Persistent top-bar Sound toggle (`🔊 Sound On` / `🔇 Muted`) cached to `localStorage`.
+- **Kitchen Environment Ergonomics**:
+  - Dark-mode-first high-contrast palette (`#0F172A` Slate background, `#1E293B` card surface) preventing eye fatigue and glare under kitchen heat lamps.
+  - Screen Wake Lock API integration (`navigator.wakeLock`) keeps tablet awake indefinitely during active service.
+  - One-click Fullscreen toggle (`⛶`) to hide browser URL bars and system chrome.
+- **Resilience & Offline Handling**:
+  - Live connection status badge in header (`● LIVE` emerald green vs `⚠️ RECONNECTING (POLLING MODE)` pulsating amber).
+  - 15-second REST polling fallback if WebSocket is severed, 60-second silent background reconciliation, and manual header refresh button.
+  - Empty state when 0 orders are pending: *"All orders served! 🎉"* with live digital clock and active connection indicator.
+- **History & Recall Drawer**:
+  - Slide-over drawer (440px wide) displaying today's completed orders (sorted latest completed first).
+  - "Recall to Active" button updates `status = 'pending'`, automatically re-injecting the ticket into the live grid across all tablets via Realtime.
+
+### QR Code Generation & Table URL Architecture (T009 — done)
+
+- **Detailed Technical Specification**: Complete spec and standee geometry documented in [T009](tickets/T009-qr-code-generation.md).
+- **Canonical QR Payload**:
+  - Encodes pure URL `https://{BASE_URL}/v/{venue-slug}/table/{table-number}` without extra query parameters to minimize matrix density and maximize low-light camera autofocus.
+  - Parameterized via `--dart-define=BASE_URL=tablelens.app` with `Uri.base.origin` fallback in development.
+  - Strict slug format validation matching DB constraint `chk_venue_slug_format` (`^[a-z0-9]+(?:-[a-z0-9]+)*$`).
+- **QR Version & Error Correction**:
+  - **Level M (15% restoration)** for standard standalone table standees, ensuring resilience against water condensation, fingerprints, and minor smudges without causing dense matrix inflation. Fits in **Version 4 ($33 \times 33$ modules)**.
+  - **Level Q (25% restoration)** reserved for center-logo / brand badge variants.
+  - 4-module quiet zone on all four sides per ISO/IEC 18004.
+- **Print-Ready 300 DPI Standee PNG Export**:
+  - Single download button per table in Admin Panel produces a $1200 \times 1800\text{ px}$ PNG ($4" \times 6"$ / A6 table tent proportions).
+  - Card anatomy: Top `TABLELENS` brand badge, uppercase Venue Name, `TABLE {N}` pill, $680 \times 680\text{ px}$ QR frame, 3-step customer CTA guide, and monospace canonical URL footer.
+  - Rendered off-screen via `ui.PictureRecorder` + `ui.Canvas` -> `ui.Image` -> `toByteData(ImageByteFormat.png)`.
+  - Web download trigger uses Wasm-compliant `package:web` (`HTMLAnchorElement` + `URL.createObjectURL(Blob)`).
+- **Batch Export ("Download All QRs")**:
+  - Primary V1 export format is print-ready **A4 PDF** ($2 \times 2$ grid, 4 A6 cards per page) with dashed trimming lines (`---`) for direct printing on standard restaurant printers via `pdf` and `printing` packages.
+
 ## Not yet specified
 
 - CI/CD pipeline design
