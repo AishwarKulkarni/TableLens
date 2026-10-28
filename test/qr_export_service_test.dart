@@ -1,4 +1,5 @@
-// Test suite for Seam 4: QrExportService & FileDownloadAdapter
+// Test suite for Seam 2: QrExportService & FileDownloadAdapter
+import 'package:flutter_test/flutter_test.dart';
 import 'package:ar_menu/features/tables/domain/qr_standee_config.dart';
 import 'package:ar_menu/features/tables/services/file_download_adapter.dart';
 import 'package:ar_menu/features/tables/services/qr_export_service.dart';
@@ -22,95 +23,124 @@ class MockFileDownloadAdapter implements FileDownloadAdapter {
   }
 }
 
-Future<void> main() async {
-  int passed = 0;
-  int failed = 0;
+void main() {
+  group('Seam 2: QrExportService Tests', () {
+    test('generates standard export filename based on venue slug and table number', () {
+      final config = QrStandeeConfig(
+        venueName: 'Trattoria Bella',
+        venueSlug: 'trattoria-bella',
+        tableNumber: 4,
+      );
 
-  Future<void> test(String name, Future<void> Function() body) async {
-    try {
-      await body();
-      print('  PASS: $name');
-      passed++;
-    } catch (e, st) {
-      print('  FAIL: $name');
-      print('    Error: $e');
-      print('    $st');
-      failed++;
-    }
-  }
+      final filename = QrExportService.getExportFilename(config);
+      expect(filename, 'tablelens_trattoria-bella_table_4_qr.png');
+    });
 
-  void expect(bool condition, String message) {
-    if (!condition) {
-      throw Exception('Assertion failed: $message');
-    }
-  }
+    test('generates standard batch PDF export filename', () {
+      final filename = QrExportService.getBatchPdfFilename('trattoria-bella');
+      expect(filename, 'tablelens_trattoria-bella_all_tables_qr.pdf');
+    });
 
-  print('\n=== Running Seam 4: QrExportService Tests ===');
+    test('computes layout sections for 1200x1800 300 DPI canvas without overlaps', () {
+      final config = QrStandeeConfig(
+        venueName: 'Cafe Bistro',
+        venueSlug: 'cafe-bistro',
+        tableNumber: 2,
+        widthPx: 1200,
+        heightPx: 1800,
+      );
 
-  await test('generates standard export filename based on venue slug and table number', () async {
-    final config = QrStandeeConfig(
-      venueName: 'Trattoria Bella',
-      venueSlug: 'trattoria-bella',
-      tableNumber: 4,
-    );
+      final layout = QrExportService.calculateLayout(config);
 
-    final filename = QrExportService.getExportFilename(config);
-    expect(
-      filename == 'tablelens_trattoria-bella_table_4_qr.png',
-      'Expected tablelens_trattoria-bella_table_4_qr.png, got $filename',
-    );
+      // Verify header, venue title, table pill, QR container, CTA steps, and footer are ordered top-to-bottom
+      expect(layout.headerRect.top, greaterThanOrEqualTo(60));
+      expect(layout.venueTitleRect.top, greaterThan(layout.headerRect.bottom));
+      expect(layout.tablePillRect.top, greaterThan(layout.venueTitleRect.bottom));
+      expect(layout.qrBoxRect.top, greaterThan(layout.tablePillRect.bottom));
+      expect(layout.ctaSectionRect.top, greaterThan(layout.qrBoxRect.bottom));
+      expect(layout.footerRect.top, greaterThan(layout.ctaSectionRect.bottom));
+      expect(layout.footerRect.bottom, lessThanOrEqualTo(1800));
+    });
+
+    test('triggers download adapter with PNG bytes and image/png MIME type', () async {
+      final mockDownloader = MockFileDownloadAdapter();
+      final exportService = QrExportService(downloader: mockDownloader);
+
+      final config = QrStandeeConfig(
+        venueName: 'Demo Kitchen',
+        venueSlug: 'demo-kitchen',
+        tableNumber: 1,
+      );
+
+      await exportService.downloadStandee(config);
+
+      expect(mockDownloader.downloadCallCount, 1);
+      expect(mockDownloader.downloadedFilename, 'tablelens_demo-kitchen_table_1_qr.png');
+      expect(mockDownloader.downloadedMimeType, 'image/png');
+      expect(mockDownloader.downloadedBytes, isNotNull);
+      expect(mockDownloader.downloadedBytes!.isNotEmpty, isTrue);
+    });
+
+    test('generateStandeePngBytes returns valid PNG header bytes', () async {
+      final mockDownloader = MockFileDownloadAdapter();
+      final exportService = QrExportService(downloader: mockDownloader);
+
+      final config = QrStandeeConfig(
+        venueName: 'Demo Kitchen',
+        venueSlug: 'demo-kitchen',
+        tableNumber: 1,
+      );
+
+      final bytes = await exportService.generateStandeePngBytes(config);
+      expect(bytes.length, greaterThanOrEqualTo(8));
+      // Check PNG signature [137, 80, 78, 71, 13, 10, 26, 10]
+      expect(bytes.sublist(0, 4), [137, 80, 78, 71]);
+    });
+
+    test('generateBatchPdfBytes generates valid PDF bytes formatted in A4 2x2 grid', () async {
+      final mockDownloader = MockFileDownloadAdapter();
+      final exportService = QrExportService(downloader: mockDownloader);
+
+      final configs = [
+        for (int i = 1; i <= 5; i++)
+          QrStandeeConfig(
+            venueName: 'Demo Kitchen',
+            venueSlug: 'demo-kitchen',
+            tableNumber: i,
+          ),
+      ];
+
+      final pdfBytes = await exportService.generateBatchPdfBytes(configs: configs);
+      expect(pdfBytes.isNotEmpty, isTrue);
+      // PDF header starts with %PDF- (0x25, 0x50, 0x44, 0x46, 0x2D)
+      final headerStr = String.fromCharCodes(pdfBytes.take(5));
+      expect(headerStr, '%PDF-');
+    });
+
+    test('downloadBatchPdf triggers downloader with application/pdf and standardized filename', () async {
+      final mockDownloader = MockFileDownloadAdapter();
+      final exportService = QrExportService(downloader: mockDownloader);
+
+      final configs = [
+        QrStandeeConfig(
+          venueName: 'Demo Kitchen',
+          venueSlug: 'demo-kitchen',
+          tableNumber: 1,
+        ),
+        QrStandeeConfig(
+          venueName: 'Demo Kitchen',
+          venueSlug: 'demo-kitchen',
+          tableNumber: 2,
+        ),
+      ];
+
+      await exportService.downloadBatchPdf(configs: configs, venueSlug: 'demo-kitchen');
+
+      expect(mockDownloader.downloadCallCount, 1);
+      expect(mockDownloader.downloadedFilename, 'tablelens_demo-kitchen_all_tables_qr.pdf');
+      expect(mockDownloader.downloadedMimeType, 'application/pdf');
+      expect(mockDownloader.downloadedBytes, isNotNull);
+      expect(mockDownloader.downloadedBytes!.isNotEmpty, isTrue);
+    });
   });
-
-  await test('computes layout sections for 1200x1800 300 DPI canvas without overlaps', () async {
-    final config = QrStandeeConfig(
-      venueName: 'Cafe Bistro',
-      venueSlug: 'cafe-bistro',
-      tableNumber: 2,
-      widthPx: 1200,
-      heightPx: 1800,
-    );
-
-    final layout = QrExportService.calculateLayout(config);
-
-    // Verify header, venue title, table pill, QR container, CTA steps, and footer are ordered top-to-bottom
-    expect(layout.headerRect.top >= 60, 'Header starts below top canvas margin');
-    expect(layout.venueTitleRect.top > layout.headerRect.bottom, 'Venue title follows header');
-    expect(layout.tablePillRect.top > layout.venueTitleRect.bottom, 'Table pill follows venue title');
-    expect(layout.qrBoxRect.top > layout.tablePillRect.bottom, 'QR box follows table pill');
-    expect(layout.ctaSectionRect.top > layout.qrBoxRect.bottom, 'CTA section follows QR box');
-    expect(layout.footerRect.top > layout.ctaSectionRect.bottom, 'Footer follows CTA section');
-    expect(layout.footerRect.bottom <= 1800, 'Footer stays within canvas bounds');
-  });
-
-  await test('triggers download adapter with PNG bytes and image/png MIME type', () async {
-    final mockDownloader = MockFileDownloadAdapter();
-    final exportService = QrExportService(downloader: mockDownloader);
-
-    final config = QrStandeeConfig(
-      venueName: 'Demo Kitchen',
-      venueSlug: 'demo-kitchen',
-      tableNumber: 1,
-    );
-
-    await exportService.downloadStandee(config);
-
-    expect(mockDownloader.downloadCallCount == 1, 'downloader was called exactly once');
-    expect(
-      mockDownloader.downloadedFilename == 'tablelens_demo-kitchen_table_1_qr.png',
-      'correct filename passed to downloader',
-    );
-    expect(
-      mockDownloader.downloadedMimeType == 'image/png',
-      'correct MIME type image/png passed to downloader',
-    );
-    expect(
-      mockDownloader.downloadedBytes != null && mockDownloader.downloadedBytes!.isNotEmpty,
-      'bytes payload is non-empty',
-    );
-  });
-
-  print('\nSummary: $passed passed, $failed failed.');
-  if (failed > 0) {
-    throw Exception('Tests failed');
-  }
 }

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math';
 import '../domain/models/venue.dart';
 import '../domain/models/menu_category.dart';
 import '../domain/models/dish.dart';
 import '../domain/models/order.dart';
 import '../domain/models/order_draft.dart';
+import '../domain/models/restaurant_table.dart';
 import '../domain/models/user_session.dart';
 import '../utils/menu_pricing.dart';
 import '../utils/table_url_service.dart';
@@ -19,6 +21,9 @@ class FakeTableLensGateway implements TableLensGateway {
 
   @override
   late final FakeOrderRepository orderRepository;
+
+  @override
+  late final FakeTableRepository tableRepository;
 
   @override
   late final FakeStorageService storageService;
@@ -79,9 +84,51 @@ class FakeTableLensGateway implements TableLensGateway {
       ),
     };
 
+    final tables = <String, RestaurantTable>{
+      'tbl-1': RestaurantTable(
+        id: 'tbl-1',
+        venueId: 'v-demo-kitchen',
+        tableNumber: 1,
+        createdAt: DateTime.now().subtract(const Duration(days: 10)),
+      ),
+      'tbl-2': RestaurantTable(
+        id: 'tbl-2',
+        venueId: 'v-demo-kitchen',
+        tableNumber: 2,
+        createdAt: DateTime.now().subtract(const Duration(days: 10)),
+      ),
+      'tbl-3': RestaurantTable(
+        id: 'tbl-3',
+        venueId: 'v-demo-kitchen',
+        tableNumber: 3,
+        createdAt: DateTime.now().subtract(const Duration(days: 10)),
+      ),
+    };
+
+    final initialOrders = <String, Order>{
+      'ord-seed-1': Order(
+        id: 'ord-seed-1',
+        venueId: 'v-demo-kitchen',
+        tableNumber: 1,
+        status: OrderStatus.pending,
+        submittedAt: DateTime.now().subtract(const Duration(minutes: 10)),
+        items: const [
+          OrderItemSnapshot(
+            id: 'li-seed-1',
+            orderId: 'ord-seed-1',
+            dishId: 'dish-1',
+            dishNameSnapshot: 'Crispy Truffle Fries',
+            dishPriceSnapshot: 25000,
+            quantity: 1,
+          ),
+        ],
+      ),
+    };
+
     authService = FakeAuthVenueService(venues: venues, initialUser: initialUser);
     menuRepository = FakeMenuRepository(categories: categories, dishes: dishes);
-    orderRepository = FakeOrderRepository();
+    orderRepository = FakeOrderRepository(initialOrders: initialOrders);
+    tableRepository = FakeTableRepository(tables: tables, orderRepo: orderRepository);
     storageService = FakeStorageService();
   }
 }
@@ -260,8 +307,17 @@ class FakeMenuRepository implements MenuRepository {
 }
 
 class FakeOrderRepository implements OrderRepository {
-  final Map<String, Order> _orders = {};
+  final Map<String, Order> _orders;
   final _activeOrdersController = StreamController<List<Order>>.broadcast();
+
+  FakeOrderRepository({Map<String, Order>? initialOrders})
+      : _orders = initialOrders != null ? Map.of(initialOrders) : {};
+
+  Map<String, Order> get allOrders => Map.unmodifiable(_orders);
+
+  bool hasOrdersForTable({required String venueId, required int tableNumber}) {
+    return _orders.values.any((o) => o.venueId == venueId && o.tableNumber == tableNumber);
+  }
 
   @override
   Future<OrderSubmissionResult> submitOrder(OrderDraft draft) async {
@@ -344,6 +400,75 @@ class FakeOrderRepository implements OrderRepository {
         .where((o) => o.venueId == venueId && o.status == OrderStatus.pending)
         .toList();
     _activeOrdersController.add(active);
+  }
+}
+
+class FakeTableRepository implements TableRepository {
+  final Map<String, RestaurantTable> _tables;
+  final FakeOrderRepository _orderRepo;
+
+  FakeTableRepository({
+    required Map<String, RestaurantTable> tables,
+    required FakeOrderRepository orderRepo,
+  })  : _tables = tables,
+        _orderRepo = orderRepo;
+
+  @override
+  Future<List<RestaurantTable>> getTables(String venueId) async {
+    final list = _tables.values.where((t) => t.venueId == venueId).toList();
+    list.sort((a, b) => a.tableNumber.compareTo(b.tableNumber));
+    return list;
+  }
+
+  @override
+  Future<int> getNextTableNumber(String venueId) async {
+    final tables = _tables.values.where((t) => t.venueId == venueId);
+    if (tables.isEmpty) return 1;
+    final maxNum = tables.map((t) => t.tableNumber).reduce(max);
+    return maxNum + 1;
+  }
+
+  @override
+  Future<RestaurantTable> createTable({
+    required String venueId,
+    required int tableNumber,
+  }) async {
+    if (tableNumber < 1) {
+      throw ArgumentError.value(tableNumber, 'tableNumber', 'Table number must be at least 1.');
+    }
+
+    final exists = _tables.values.any((t) => t.venueId == venueId && t.tableNumber == tableNumber);
+    if (exists) {
+      throw StateError('Table $tableNumber already exists for this venue.');
+    }
+
+    final table = RestaurantTable(
+      id: 'tbl-${DateTime.now().microsecondsSinceEpoch}',
+      venueId: venueId,
+      tableNumber: tableNumber,
+      createdAt: DateTime.now(),
+    );
+    _tables[table.id] = table;
+    return table;
+  }
+
+  @override
+  Future<bool> hasOrderHistory(String tableId) async {
+    final table = _tables[tableId];
+    if (table == null) return false;
+    return _orderRepo.hasOrdersForTable(
+      venueId: table.venueId,
+      tableNumber: table.tableNumber,
+    );
+  }
+
+  @override
+  Future<void> deleteTable(String tableId) async {
+    final hasOrders = await hasOrderHistory(tableId);
+    if (hasOrders) {
+      throw StateError('Cannot delete table with order history (ON DELETE RESTRICT).');
+    }
+    _tables.remove(tableId);
   }
 }
 

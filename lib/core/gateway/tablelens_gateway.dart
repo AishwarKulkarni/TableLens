@@ -4,6 +4,7 @@ import '../domain/models/menu_category.dart';
 import '../domain/models/dish.dart';
 import '../domain/models/order.dart';
 import '../domain/models/order_draft.dart';
+import '../domain/models/restaurant_table.dart';
 import '../domain/models/user_session.dart';
 
 /// Authentication and Venue Onboarding service contract.
@@ -48,6 +49,15 @@ abstract class OrderRepository {
   });
 }
 
+/// Table Management & QR Generation contract.
+abstract class TableRepository {
+  Future<List<RestaurantTable>> getTables(String venueId);
+  Future<RestaurantTable> createTable({required String venueId, required int tableNumber});
+  Future<void> deleteTable(String tableId);
+  Future<bool> hasOrderHistory(String tableId);
+  Future<int> getNextTableNumber(String venueId);
+}
+
 /// Asset storage service contract.
 abstract class StorageService {
   Future<String> uploadDishAsset({
@@ -80,6 +90,7 @@ abstract class TableLensGateway {
   AuthVenueService get authService;
   MenuRepository get menuRepository;
   OrderRepository get orderRepository;
+  TableRepository get tableRepository;
   StorageService get storageService;
 }
 

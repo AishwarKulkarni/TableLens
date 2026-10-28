@@ -1,9 +1,9 @@
-import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'file_download_adapter.dart';
+import 'universal_file_downloader_stub.dart'
+    if (dart.library.html) 'universal_file_downloader_web.dart';
 
-/// Fallback / universal file downloader that converts bytes to data URI or delegates
-/// to platform-specific saving.
+/// Fallback / universal file downloader that triggers actual browser anchor download on Web
+/// and safe diagnostic logging in headless/test environments.
 class UniversalFileDownloadAdapter implements FileDownloadAdapter {
   const UniversalFileDownloadAdapter();
 
@@ -13,12 +13,10 @@ class UniversalFileDownloadAdapter implements FileDownloadAdapter {
     required String filename,
     required String mimeType,
   }) async {
-    // In headless or native environments, this provides a clean interface.
-    // In Flutter Web compile, web-specific JS anchor dispatch is triggered.
-    final base64Data = base64Encode(bytes);
-    // Diagnostic trace for test/CLI environments
-    debugPrint('UniversalFileDownloadAdapter: Prepared $filename ($mimeType, ${bytes.length} bytes, base64 length ${base64Data.length})');
+    triggerBrowserDownload(
+      bytes: bytes,
+      filename: filename,
+      mimeType: mimeType,
+    );
   }
 }
-
-

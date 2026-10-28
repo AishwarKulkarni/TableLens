@@ -11,6 +11,7 @@ class TableQrStandeeCard extends StatefulWidget {
   final QrStandeeConfig config;
   final FileDownloadAdapter downloadAdapter;
   final VoidCallback? onDelete;
+  final VoidCallback? onViewLiveMenu;
   final bool canDelete;
 
   const TableQrStandeeCard({
@@ -18,6 +19,7 @@ class TableQrStandeeCard extends StatefulWidget {
     required this.config,
     required this.downloadAdapter,
     this.onDelete,
+    this.onViewLiveMenu,
     this.canDelete = false,
   });
 
@@ -180,6 +182,25 @@ class _TableQrStandeeCardState extends State<TableQrStandeeCard> {
           ),
           const SizedBox(height: 12),
 
+          // Direct Live Menu Preview Button
+          OutlinedButton.icon(
+            onPressed: widget.onViewLiveMenu,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF0F172A),
+              side: const BorderSide(color: Color(0xFFCBD5E1)),
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            icon: const Icon(Icons.open_in_new, size: 16),
+            label: const Text(
+              'View Live Menu',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+          ),
+          const SizedBox(height: 8),
+
           // Download PNG (300 DPI) Button
           ElevatedButton.icon(
             onPressed: _isDownloading ? null : _handleDownload,
@@ -200,7 +221,7 @@ class _TableQrStandeeCardState extends State<TableQrStandeeCard> {
                   )
                 : const Icon(Icons.download_rounded, size: 18),
             label: Text(
-              _isDownloading ? 'Generating...' : 'Download PNG (300 DPI)',
+              _isDownloading ? 'Generating...' : 'Download Standee PNG (300 DPI)',
               style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
             ),
           ),

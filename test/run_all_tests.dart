@@ -14,7 +14,7 @@ void main() async {
     seam1.main();
     seam2.main();
     seam3.main();
-    await seam4.main();
+    seam4.main();
 
     print('\n======================================================');
     print('  🎉 ALL T009 TDD SEAM TESTS PASSED SUCCESSFULLY!    ');

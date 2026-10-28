@@ -1,4 +1,6 @@
 import 'dart:typed_data';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import '../domain/qr_standee_config.dart';
 import 'file_download_adapter.dart';
 
@@ -49,6 +51,11 @@ class QrExportService {
   /// Returns the standardized filename for an exported single table QR standee.
   static String getExportFilename(QrStandeeConfig config) {
     return 'tablelens_${config.venueSlug}_table_${config.tableNumber}_qr.png';
+  }
+
+  /// Returns the standardized filename for an exported batch A4 PDF containing all tables.
+  static String getBatchPdfFilename(String venueSlug) {
+    return 'tablelens_${venueSlug}_all_tables_qr.pdf';
   }
 
   /// Calculates the proportional layout coordinates for all standee elements
@@ -170,15 +177,181 @@ class QrExportService {
     return buffer.toBytes();
   }
 
+  /// Generates 300 DPI PNG bytes for a single table standee.
+  Future<List<int>> generateStandeePngBytes(QrStandeeConfig config) async {
+    return generateStandeeRasterBytes(config);
+  }
+
+  /// Generates a print-ready multi-page A4 PDF containing table standees arranged in a 2x2 grid.
+  Future<List<int>> generateBatchPdfBytes({
+    required List<QrStandeeConfig> configs,
+  }) async {
+    final pdf = pw.Document();
+
+    if (configs.isEmpty) {
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          build: (context) => pw.Center(
+            child: pw.Text('No tables available for export.', style: const pw.TextStyle(fontSize: 16)),
+          ),
+        ),
+      );
+      return pdf.save();
+    }
+
+    // Chunk into 4 cards per A4 page (2x2 grid)
+    for (int i = 0; i < configs.length; i += 4) {
+      final pageConfigs = configs.sublist(i, (i + 4 <= configs.length) ? i + 4 : configs.length);
+
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(12 * PdfPageFormat.mm),
+          build: (pw.Context context) {
+            final topRow = pageConfigs.sublist(0, (pageConfigs.length >= 2) ? 2 : pageConfigs.length);
+            final bottomRow = pageConfigs.length > 2
+                ? pageConfigs.sublist(2, pageConfigs.length)
+                : <QrStandeeConfig>[];
+
+            return pw.Column(
+              children: [
+                pw.Expanded(
+                  child: pw.Row(
+                    children: [
+                      for (int c = 0; c < 2; c++)
+                        pw.Expanded(
+                          child: c < topRow.length
+                              ? _buildPdfStandeeCard(topRow[c])
+                              : pw.Container(),
+                        ),
+                    ],
+                  ),
+                ),
+                pw.Expanded(
+                  child: pw.Row(
+                    children: [
+                      for (int c = 0; c < 2; c++)
+                        pw.Expanded(
+                          child: c < bottomRow.length
+                              ? _buildPdfStandeeCard(bottomRow[c])
+                              : pw.Container(),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+    }
+
+    return pdf.save();
+  }
+
+  static pw.Widget _buildPdfStandeeCard(QrStandeeConfig config) {
+    return pw.Container(
+      margin: const pw.EdgeInsets.all(6),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(
+          color: PdfColors.grey400,
+          width: 0.8,
+          style: pw.BorderStyle.dashed,
+        ),
+        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
+      ),
+      child: pw.Column(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceEvenly,
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
+        children: [
+          pw.Text(
+            config.brandTitle,
+            style: const pw.TextStyle(
+              fontSize: 9,
+              letterSpacing: 2.0,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.indigo,
+            ),
+          ),
+          pw.Text(
+            config.venueName.toUpperCase(),
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(
+              fontSize: 13,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.blueGrey900,
+            ),
+            maxLines: 1,
+          ),
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            decoration: const pw.BoxDecoration(
+              color: PdfColors.grey200,
+              borderRadius: pw.BorderRadius.all(pw.Radius.circular(12)),
+            ),
+            child: pw.Text(
+              config.tableBadgeText,
+              style: const pw.TextStyle(
+                fontSize: 11,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.blueGrey800,
+              ),
+            ),
+          ),
+          pw.BarcodeWidget(
+            barcode: pw.Barcode.qrCode(),
+            data: config.canonicalUrl,
+            width: 105,
+            height: 105,
+          ),
+          pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text('1. ${config.ctaStep1}', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.blueGrey800)),
+              pw.SizedBox(height: 2),
+              pw.Text('2. ${config.ctaStep2}', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.blueGrey800)),
+              pw.SizedBox(height: 2),
+              pw.Text('3. ${config.ctaStep3}', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.blueGrey800)),
+            ],
+          ),
+          pw.Text(
+            config.displayUrlText,
+            style: const pw.TextStyle(
+              fontSize: 7,
+              color: PdfColors.grey600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Exports the table QR standee and invokes the configured download adapter.
   Future<void> downloadStandee(QrStandeeConfig config) async {
-    final bytes = await generateStandeeRasterBytes(config);
+    final bytes = await generateStandeePngBytes(config);
     final filename = getExportFilename(config);
 
     await _downloader.downloadFile(
       bytes: bytes,
       filename: filename,
       mimeType: 'image/png',
+    );
+  }
+
+  /// Exports all table QR standees as an A4 batch PDF and invokes the configured download adapter.
+  Future<void> downloadBatchPdf({
+    required List<QrStandeeConfig> configs,
+    required String venueSlug,
+  }) async {
+    final bytes = await generateBatchPdfBytes(configs: configs);
+    final filename = getBatchPdfFilename(venueSlug);
+
+    await _downloader.downloadFile(
+      bytes: bytes,
+      filename: filename,
+      mimeType: 'application/pdf',
     );
   }
 }

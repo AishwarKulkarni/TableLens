@@ -2,7 +2,7 @@
 id: T015
 title: "Table management & standee export integration"
 type: task
-status: ready-for-agent
+status: done
 assigned: -
 blocked-by: [T013]
 blocks: []
@@ -19,15 +19,15 @@ Admin Panel table management (`/admin/tables`) integrating the existing T009 sta
 
 **Blocked by:** [T013](T013-auth-and-venue-onboarding.md)
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Acceptance Criteria
 
-- [ ] Table list/grid view showing table number, direct menu URL, QR preview thumbnail, and action buttons.
-- [ ] "Add Table" button creates a new table auto-incremented to `MAX(table_number) + 1` with optional manual override.
-- [ ] Table deletion safety: table deletion action is disabled or triggers a clear error if the table has historical orders attached.
-- [ ] Single table "Download Standee PNG" button invokes `QrExportService.generateStandeePngBytes` and triggers browser download of the 300 DPI A6 image.
-- [ ] Header "Export All QRs (PDF)" button invokes `QrExportService.generateBatchPdfBytes` and triggers browser download of the print-ready A4 PDF ($2 \times 2$ grid with dashed cut lines).
-- [ ] Direct link button `View Live Menu` opens `/v/:slug/table/:tableNumber` in a new browser tab.
-- [ ] Tests verify table auto-increment calculation, order-presence delete restriction, and PNG/PDF export trigger calls.
+- [x] Table list/grid view showing table number, direct menu URL, QR preview thumbnail, and action buttons.
+- [x] "Add Table" button creates a new table auto-incremented to `MAX(table_number) + 1` with optional manual override.
+- [x] Table deletion safety: table deletion action is disabled or triggers a clear error if the table has historical orders attached.
+- [x] Single table "Download Standee PNG" button invokes `QrExportService.generateStandeePngBytes` and triggers browser download of the 300 DPI A6 image.
+- [x] Header "Export All QRs (PDF)" button invokes `QrExportService.generateBatchPdfBytes` and triggers browser download of the print-ready A4 PDF ($2 \times 2$ grid with dashed cut lines).
+- [x] Direct link button `View Live Menu` opens `/v/:slug/table/:tableNumber` in a new browser tab.
+- [x] Tests verify table auto-increment calculation, order-presence delete restriction, and PNG/PDF export trigger calls.
 

@@ -248,7 +248,7 @@ All tickets published to `wayfinder/tickets/` with status `ready-for-agent`:
 1. **[T012 — Core Shell, Routing Architecture & Gateway Seam](tickets/T012-core-shell-routing-gateway.md)** `[DONE]`
 2. **[T013 — Venue Owner Authentication & Onboarding Flow](tickets/T013-auth-and-venue-onboarding.md)** `[DONE]`
 3. **[T014 — Menu Management: Categories & Dish CRUD with Media](tickets/T014-admin-menu-management.md)** `[DONE]`
-4. **[T015 — Table Management & Standee Export Integration](tickets/T015-admin-table-management-qr-export.md)** `[FRONTIER]` (Blocked by: None)
+4. **[T015 — Table Management & Standee Export Integration](tickets/T015-admin-table-management-qr-export.md)** `[DONE]`
 5. **[T016 — White-Label Theming & Admin Settings](tickets/T016-white-label-theming-admin-settings.md)** `[FRONTIER]` (Blocked by: None)
 6. **[T017 — Customer AR Viewer: Model Viewer, Fallback & Swipe Navigation](tickets/T017-customer-ar-viewer.md)** (Blocked by: T016)
 7. **[T018 — Cart Bottom Sheet, Special Instructions & Snapshot Order Submission](tickets/T018-cart-and-order-submission.md)** (Blocked by: T017)

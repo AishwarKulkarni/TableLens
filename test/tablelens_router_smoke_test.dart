@@ -125,7 +125,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Admin Tables & QR Management'), findsOneWidget);
+      expect(find.text('Table Management'), findsOneWidget);
     });
 
     testWidgets('mounts nested admin subroutes /admin/orders', (tester) async {
