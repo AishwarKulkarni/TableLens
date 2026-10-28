@@ -36,7 +36,7 @@ function runTests() {
   const configToml = fs.readFileSync(configFile, 'utf8');
 
   // 2. Syntax & Parentheses balance
-  function checkBalancedQuotesAndParens(content, filename) {
+  function checkBalancedQuotesAndParens(content) {
     let parens = 0;
     let inString = false;
     let quoteChar = '';
@@ -93,10 +93,10 @@ function runTests() {
     return parens === 0 && !inString && !inBlockComment;
   }
 
-  assert(checkBalancedQuotesAndParens(schemaSql, '0001'), '0001_initial_schema.sql parens and quotes are balanced');
-  assert(checkBalancedQuotesAndParens(rlsSql, '0002'), '0002_rls_policies.sql parens and quotes are balanced');
-  assert(checkBalancedQuotesAndParens(storageSql, '0003'), '0003_storage.sql parens and quotes are balanced');
-  assert(checkBalancedQuotesAndParens(seedSql, 'seed'), 'seed.sql parens and quotes are balanced');
+  assert(checkBalancedQuotesAndParens(schemaSql), '0001_initial_schema.sql parens and quotes are balanced');
+  assert(checkBalancedQuotesAndParens(rlsSql), '0002_rls_policies.sql parens and quotes are balanced');
+  assert(checkBalancedQuotesAndParens(storageSql), '0003_storage.sql parens and quotes are balanced');
+  assert(checkBalancedQuotesAndParens(seedSql), 'seed.sql parens and quotes are balanced');
 
   // 3. Schema table presence
   const expectedTables = [
@@ -147,18 +147,21 @@ function runTests() {
   assert(/CREATE POLICY "tables_public_select"/i.test(rlsSql), 'tables_public_select policy defined with active venue check');
   assert(/CREATE POLICY "tables_owner_all"/i.test(rlsSql), 'tables_owner_all policy defined');
   assert(/CREATE POLICY "orders_anon_insert"/i.test(rlsSql), 'orders_anon_insert policy defined for anon');
+  assert(/CREATE POLICY "orders_anon_select"/i.test(rlsSql), 'orders_anon_select policy defined for anon');
   assert(/CREATE POLICY "orders_owner_all"/i.test(rlsSql), 'orders_owner_all policy defined strictly for authenticated venue owners');
   assert(/CREATE POLICY "line_items_anon_insert"/i.test(rlsSql), 'line_items_anon_insert policy defined');
+  assert(/CREATE POLICY "line_items_anon_select"/i.test(rlsSql), 'line_items_anon_select policy defined for anon');
   assert(/CREATE POLICY "line_items_owner_all"/i.test(rlsSql), 'line_items_owner_all policy defined');
-  assert(/CREATE OR REPLACE FUNCTION public\.get_order_by_id/i.test(rlsSql), 'Secure get_order_by_id RPC defined');
+  assert(/CREATE OR REPLACE FUNCTION public\.get_order_by_id/i.test(rlsSql), 'get_order_by_id RPC defined');
 
   // 9. Storage Buckets and policies
   assert(/dish-models/i.test(storageSql), 'dish-models bucket created');
   assert(/dish-photos/i.test(storageSql), 'dish-photos bucket created');
-  assert(/dish_models_public_read/i.test(storageSql), 'dish_models_public_read policy created');
-  assert(/dish_photos_public_read/i.test(storageSql), 'dish_photos_public_read policy created');
-  assert(/dish_models_owner_insert/i.test(storageSql), 'dish_models_owner_insert policy created');
-  assert(/dish_photos_owner_insert/i.test(storageSql), 'dish_photos_owner_insert policy created');
+  assert(/image\/\*/i.test(storageSql), 'dish-photos allows image/* MIME types');
+  assert(/dish_assets_public_read/i.test(storageSql), 'dish_assets_public_read policy created');
+  assert(/dish_assets_owner_insert/i.test(storageSql), 'dish_assets_owner_insert policy created');
+  assert(/dish_assets_owner_update/i.test(storageSql), 'dish_assets_owner_update policy created');
+  assert(/dish_assets_owner_delete/i.test(storageSql), 'dish_assets_owner_delete policy created');
 
   // 10. Seed data checks
   assert(/demo-kitchen/i.test(seedSql), 'seed.sql contains demo-kitchen slug');

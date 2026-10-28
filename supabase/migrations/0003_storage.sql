@@ -7,7 +7,7 @@
 -- 1. Create Storage Buckets
 -- ---------------------------------------------------------------------------
 -- dish-models: Public bucket for 3D GLB and USDZ models (max 10 MB per file)
--- dish-photos: Public bucket for dish photos/thumbnails (max 5 MB per file)
+-- dish-photos: Public bucket for dish photos/thumbnails (max 5 MB per file, image/*)
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES 
   (
@@ -22,7 +22,7 @@ VALUES
     'dish-photos',
     TRUE,
     5242880,  -- 5 MB limit
-    ARRAY['image/jpeg', 'image/png', 'image/webp']
+    ARRAY['image/*']
   )
 ON CONFLICT (id) DO UPDATE SET
   public = EXCLUDED.public,
@@ -34,71 +34,38 @@ ON CONFLICT (id) DO UPDATE SET
 -- ---------------------------------------------------------------------------
 
 -- Public Read: Anyone can view/download models and photos via public CDN URLs
-CREATE POLICY "dish_models_public_read" ON storage.objects
+CREATE POLICY "dish_assets_public_read" ON storage.objects
   FOR SELECT
   TO public
-  USING (bucket_id = 'dish-models');
-
-CREATE POLICY "dish_photos_public_read" ON storage.objects
-  FOR SELECT
-  TO public
-  USING (bucket_id = 'dish-photos');
+  USING (bucket_id IN ('dish-models', 'dish-photos'));
 
 -- Authenticated Venue Owners can upload (INSERT) files only into their own venue folder: {venue_id}/*
-CREATE POLICY "dish_models_owner_insert" ON storage.objects
+CREATE POLICY "dish_assets_owner_insert" ON storage.objects
   FOR INSERT
   TO authenticated
   WITH CHECK (
-    bucket_id = 'dish-models' AND
-    (storage.foldername(name))[1] = (SELECT venue_id::text FROM public.profiles WHERE id = auth.uid())
-  );
-
-CREATE POLICY "dish_photos_owner_insert" ON storage.objects
-  FOR INSERT
-  TO authenticated
-  WITH CHECK (
-    bucket_id = 'dish-photos' AND
-    (storage.foldername(name))[1] = (SELECT venue_id::text FROM public.profiles WHERE id = auth.uid())
+    bucket_id IN ('dish-models', 'dish-photos') AND
+    (storage.foldername(name))[1] = public.current_user_venue_id()::text
   );
 
 -- Authenticated Venue Owners can update files in their own venue folder
-CREATE POLICY "dish_models_owner_update" ON storage.objects
+CREATE POLICY "dish_assets_owner_update" ON storage.objects
   FOR UPDATE
   TO authenticated
   USING (
-    bucket_id = 'dish-models' AND
-    (storage.foldername(name))[1] = (SELECT venue_id::text FROM public.profiles WHERE id = auth.uid())
+    bucket_id IN ('dish-models', 'dish-photos') AND
+    (storage.foldername(name))[1] = public.current_user_venue_id()::text
   )
   WITH CHECK (
-    bucket_id = 'dish-models' AND
-    (storage.foldername(name))[1] = (SELECT venue_id::text FROM public.profiles WHERE id = auth.uid())
-  );
-
-CREATE POLICY "dish_photos_owner_update" ON storage.objects
-  FOR UPDATE
-  TO authenticated
-  USING (
-    bucket_id = 'dish-photos' AND
-    (storage.foldername(name))[1] = (SELECT venue_id::text FROM public.profiles WHERE id = auth.uid())
-  )
-  WITH CHECK (
-    bucket_id = 'dish-photos' AND
-    (storage.foldername(name))[1] = (SELECT venue_id::text FROM public.profiles WHERE id = auth.uid())
+    bucket_id IN ('dish-models', 'dish-photos') AND
+    (storage.foldername(name))[1] = public.current_user_venue_id()::text
   );
 
 -- Authenticated Venue Owners can delete files in their own venue folder
-CREATE POLICY "dish_models_owner_delete" ON storage.objects
+CREATE POLICY "dish_assets_owner_delete" ON storage.objects
   FOR DELETE
   TO authenticated
   USING (
-    bucket_id = 'dish-models' AND
-    (storage.foldername(name))[1] = (SELECT venue_id::text FROM public.profiles WHERE id = auth.uid())
-  );
-
-CREATE POLICY "dish_photos_owner_delete" ON storage.objects
-  FOR DELETE
-  TO authenticated
-  USING (
-    bucket_id = 'dish-photos' AND
-    (storage.foldername(name))[1] = (SELECT venue_id::text FROM public.profiles WHERE id = auth.uid())
+    bucket_id IN ('dish-models', 'dish-photos') AND
+    (storage.foldername(name))[1] = public.current_user_venue_id()::text
   );

@@ -177,3 +177,4 @@ CREATE INDEX idx_line_items_order ON public.line_items(order_id);
 CREATE INDEX idx_line_items_dish ON public.line_items(dish_id);
 
 COMMENT ON TABLE public.line_items IS 'Itemized dishes within an order, containing frozen price and name snapshots.';
+

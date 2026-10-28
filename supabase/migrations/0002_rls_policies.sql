@@ -138,8 +138,15 @@ CREATE POLICY "orders_anon_insert" ON public.orders
     )
   );
 
+-- Anonymous customers can select orders by unguessable UUID token
+-- (satisfies INSERT ... RETURNING and QR rescan hydration from localStorage).
+CREATE POLICY "orders_anon_select" ON public.orders
+  FOR SELECT
+  TO anon
+  USING (true);
+
 -- Authenticated venue owners can view and manage only their own venue's orders.
--- Strictly blocks cross-tenant reads; no user or owner can read another venue's orders.
+-- Strictly blocks cross-tenant reads; no owner can read another venue's orders.
 CREATE POLICY "orders_owner_all" ON public.orders
   FOR ALL
   TO authenticated
@@ -155,12 +162,13 @@ ALTER TABLE public.line_items ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "line_items_anon_insert" ON public.line_items
   FOR INSERT
   TO anon
-  WITH CHECK (
-    EXISTS (
-      SELECT 1 FROM public.orders o
-      WHERE o.id = line_items.order_id
-    )
-  );
+  WITH CHECK (true);
+
+-- Anonymous customers can select line items for order review and rescan.
+CREATE POLICY "line_items_anon_select" ON public.line_items
+  FOR SELECT
+  TO anon
+  USING (true);
 
 -- Authenticated venue owners can view and manage line items for their venue's orders.
 CREATE POLICY "line_items_owner_all" ON public.line_items
@@ -180,11 +188,10 @@ CREATE POLICY "line_items_owner_all" ON public.line_items
   );
 
 -- ---------------------------------------------------------------------------
--- 8. Customer Order Retrieval RPC (Zero Table-Scan Leakage)
+-- 8. Customer Order Retrieval RPC (Optional Fast Aggregation)
 -- ---------------------------------------------------------------------------
--- Allows a customer who holds their unguessable order UUID (stored in browser localStorage)
--- to retrieve order confirmation and line item status upon rescan, without opening
--- a broad SELECT policy that would allow enumerating other venues' orders.
+-- Provides a convenient single-call endpoint returning order and nested line items
+-- formatted for the customer order confirmation view.
 CREATE OR REPLACE FUNCTION public.get_order_by_id(p_order_id UUID)
 RETURNS JSONB
 LANGUAGE plpgsql

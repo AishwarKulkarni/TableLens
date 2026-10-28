@@ -34,7 +34,7 @@ allowed_mime_types = ["model/gltf-binary", "model/vnd.usdz+zip", "application/oc
 [storage.buckets.dish-photos]
 public = true
 file_size_limit = "5MiB"
-allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
+allowed_mime_types = ["image/*"]
 
 [realtime]
 enabled = true
