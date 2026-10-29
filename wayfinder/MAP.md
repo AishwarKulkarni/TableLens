@@ -251,10 +251,10 @@ All tickets published to `wayfinder/tickets/` with status `ready-for-agent`:
 4. **[T015 — Table Management & Standee Export Integration](tickets/T015-admin-table-management-qr-export.md)** `[DONE]`
 5. **[T016 — White-Label Theming & Admin Settings](tickets/T016-white-label-theming-admin-settings.md)** `[DONE]`
 6. **[T017 — Customer AR Viewer: Model Viewer, Fallback & Swipe Navigation](tickets/T017-customer-ar-viewer.md)** `[DONE]`
-7. **[T018 — Cart Bottom Sheet, Special Instructions & Snapshot Order Submission](tickets/T018-cart-and-order-submission.md)** `[FRONTIER]` (Blocked by: None)
-8. **[T019 — Real-Time Kitchen Dashboard: FIFO Queue, Timers & Audio Alerts](tickets/T019-kitchen-dashboard-realtime-queue.md)** (Blocked by: T018)
-9. **[T020 — Kitchen Order Operations: Strikethrough, Bumps, 5s Undo & History Recall](tickets/T020-kitchen-order-operations.md)** (Blocked by: T019)
-10. **[T021 — Admin Order History & CSV Reporting](tickets/T021-admin-order-history-and-csv.md)** (Blocked by: T013, T018)
+7. **[T018 — Cart Bottom Sheet, Special Instructions & Snapshot Order Submission](tickets/T018-cart-and-order-submission.md)** `[DONE]`
+8. **[T019 — Real-Time Kitchen Dashboard: FIFO Queue, Timers & Audio Alerts](tickets/T019-kitchen-dashboard-realtime-queue.md)** `[DONE]`
+9. **[T020 — Kitchen Order Operations: Strikethrough, Bumps, 5s Undo & History Recall](tickets/T020-kitchen-order-operations.md)** `[FRONTIER]` (Blocked by: T019)
+10. **[T021 — Admin Order History & CSV Reporting](tickets/T021-admin-order-history-and-csv.md)** `[FRONTIER]` (Blocked by: T013, T018)
 
 ## Not yet specified
 

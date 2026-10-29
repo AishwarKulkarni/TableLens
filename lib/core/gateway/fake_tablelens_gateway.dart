@@ -31,6 +31,7 @@ class FakeTableLensGateway implements TableLensGateway {
 
   FakeTableLensGateway({
     UserSession? initialUser,
+    FakeOrderRepository? orderRepo,
   }) {
     // Seed initial entities
     final venues = <String, Venue>{
@@ -128,7 +129,7 @@ class FakeTableLensGateway implements TableLensGateway {
 
     authService = FakeAuthVenueService(venues: venues, initialUser: initialUser);
     menuRepository = FakeMenuRepository(categories: categories, dishes: dishes);
-    orderRepository = FakeOrderRepository(initialOrders: initialOrders);
+    orderRepository = orderRepo ?? FakeOrderRepository(initialOrders: initialOrders);
     tableRepository = FakeTableRepository(tables: tables, orderRepo: orderRepository);
     storageService = FakeStorageService();
   }
@@ -397,7 +398,35 @@ class FakeOrderRepository implements OrderRepository {
 
   @override
   Stream<List<Order>> watchActiveOrders(String venueId) {
-    return _activeOrdersController.stream;
+    late StreamController<List<Order>> controller;
+    StreamSubscription<List<Order>>? sub;
+
+    controller = StreamController<List<Order>>.broadcast(
+      onListen: () {
+        scheduleMicrotask(() {
+          if (!controller.isClosed) {
+            final active = _orders.values
+                .where((o) => o.venueId == venueId && o.status == OrderStatus.pending)
+                .toList();
+            controller.add(active);
+          }
+        });
+        sub = _activeOrdersController.stream.listen(
+          (orders) {
+            final activeForVenue = _orders.values
+                .where((o) => o.venueId == venueId && o.status == OrderStatus.pending)
+                .toList();
+            controller.add(activeForVenue);
+          },
+          onError: controller.addError,
+        );
+      },
+      onCancel: () {
+        sub?.cancel();
+      },
+    );
+
+    return controller.stream;
   }
 
   @override

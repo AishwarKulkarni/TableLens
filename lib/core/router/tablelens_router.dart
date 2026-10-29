@@ -117,7 +117,7 @@ class TableLensRouter {
         ),
         GoRoute(
           path: '/kitchen',
-          builder: (context, state) => const KitchenDashboardScreen(),
+          builder: (context, state) => KitchenDashboardScreen(gateway: gateway),
         ),
         GoRoute(
           path: '/v/:venueSlug/table/:tableNumber',
