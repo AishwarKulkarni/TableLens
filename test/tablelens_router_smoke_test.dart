@@ -167,7 +167,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Admin Venue Settings & Theming'), findsOneWidget);
+      expect(find.text('Venue Settings & White-Label Theming'), findsOneWidget);
     });
 
     testWidgets('mounts public customer AR viewer shell /v/:slug/table/:id', (tester) async {
@@ -181,7 +181,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('AR Viewer — demo-kitchen Table 2'), findsOneWidget);
+      expect(find.text('TABLE 2'), findsOneWidget);
     });
   });
 }

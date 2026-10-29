@@ -250,8 +250,8 @@ All tickets published to `wayfinder/tickets/` with status `ready-for-agent`:
 3. **[T014 — Menu Management: Categories & Dish CRUD with Media](tickets/T014-admin-menu-management.md)** `[DONE]`
 4. **[T015 — Table Management & Standee Export Integration](tickets/T015-admin-table-management-qr-export.md)** `[DONE]`
 5. **[T016 — White-Label Theming & Admin Settings](tickets/T016-white-label-theming-admin-settings.md)** `[DONE]`
-6. **[T017 — Customer AR Viewer: Model Viewer, Fallback & Swipe Navigation](tickets/T017-customer-ar-viewer.md)** `[FRONTIER]` (Blocked by: None)
-7. **[T018 — Cart Bottom Sheet, Special Instructions & Snapshot Order Submission](tickets/T018-cart-and-order-submission.md)** (Blocked by: T017)
+6. **[T017 — Customer AR Viewer: Model Viewer, Fallback & Swipe Navigation](tickets/T017-customer-ar-viewer.md)** `[DONE]`
+7. **[T018 — Cart Bottom Sheet, Special Instructions & Snapshot Order Submission](tickets/T018-cart-and-order-submission.md)** `[FRONTIER]` (Blocked by: None)
 8. **[T019 — Real-Time Kitchen Dashboard: FIFO Queue, Timers & Audio Alerts](tickets/T019-kitchen-dashboard-realtime-queue.md)** (Blocked by: T018)
 9. **[T020 — Kitchen Order Operations: Strikethrough, Bumps, 5s Undo & History Recall](tickets/T020-kitchen-order-operations.md)** (Blocked by: T019)
 10. **[T021 — Admin Order History & CSV Reporting](tickets/T021-admin-order-history-and-csv.md)** (Blocked by: T013, T018)

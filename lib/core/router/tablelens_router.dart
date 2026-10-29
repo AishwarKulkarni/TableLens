@@ -125,10 +125,7 @@ class TableLensRouter {
             final venueSlug = state.pathParameters['venueSlug'] ?? '';
             final tableNumberStr = state.pathParameters['tableNumber'] ?? '1';
             final tableNumber = int.tryParse(tableNumberStr) ?? 1;
-            return CustomerArViewerScreen(
-              venueSlug: venueSlug,
-              tableNumber: tableNumber,
-            );
+            return CustomerArViewerScreen(venueSlug: venueSlug, tableNumber: tableNumber, gateway: gateway);
           },
         ),
         ShellRoute(

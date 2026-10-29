@@ -2,8 +2,8 @@
 id: T017
 title: "Customer AR viewer — model viewer, fallback & swipe navigation"
 type: task
-status: ready-for-agent
-assigned: -
+status: done
+assigned: agent
 blocked-by: [T012, T014, T016]
 blocks: [T018]
 ---
@@ -19,24 +19,23 @@ The customer-facing AR menu viewer (`/v/:slug/table/:id`). Hydrates venue detail
 
 **Blocked by:** [T012](T012-core-shell-routing-gateway.md), [T014](T014-admin-menu-management.md), [T016](T016-white-label-theming-admin-settings.md)
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Acceptance Criteria
 
-- [ ] Route `/v/:slug/table/:id` hydrates venue, table number, and active menu items.
-- [ ] Header renders venue logo (or text name if logo null), Table Number badge, and white-label accent styling.
-- [ ] Full-bleed camera feed background requesting user camera permissions.
-- [ ] Primary 3D rendering using `model_viewer_plus`:
+- [x] Route `/v/:slug/table/:id` hydrates venue, table number, and active menu items.
+- [x] Header renders venue logo (or text name if logo null), Table Number badge, and white-label accent styling.
+- [x] Full-bleed camera feed background requesting user camera permissions.
+- [x] Primary 3D rendering using `model_viewer_plus`:
   - Positioned lower-center (48% y-offset).
   - 1.0–1.5 rpm auto-rotation, drag-to-orbit, pinch-to-scale.
   - Serves GLB via `src` and USDZ via `ios-src` on iOS devices.
-- [ ] Horizontal swipe gesture (drag >40px or velocity >300 dp/s) cycles through dishes in current category with animated transition.
-- [ ] Top horizontal scrollable category pill bar switches active category and resets dish index to 0.
-- [ ] Bottom frosted glass card displays dish name, description, currency-formatted price, and availability status.
-- [ ] Sold-out dishes display a translucent "Sold Out" badge and disabled add button.
-- [ ] Fallback handling:
+- [x] Horizontal swipe gesture (drag >40px or velocity >300 dp/s) cycles through dishes in current category with animated transition.
+- [x] Top horizontal scrollable category pill bar switches active category and resets dish index to 0.
+- [x] Bottom frosted glass card displays dish name, description, currency-formatted price, and availability status.
+- [x] Sold-out dishes display a translucent "Sold Out" badge and disabled add button.
+- [x] Fallback handling:
   - If camera permission is denied, transitions to Studio 3D Backdrop Mode (ambient gradient background) without error popups.
   - If dish has no 3D model, renders high-resolution dish photo.
-- [ ] Specific error screens displayed for `VenueNotFoundScreen` and `TableNotFoundScreen`.
-- [ ] Tests verify category switching, dish index cycling, fallback states, and theme accent application.
-
+- [x] Specific error screens displayed for `VenueNotFoundScreen` and `TableNotFoundScreen`.
+- [x] Tests verify category switching, dish index cycling, fallback states, and theme accent application.

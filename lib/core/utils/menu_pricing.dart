@@ -9,8 +9,18 @@ class MenuPricing {
   }
 
   /// Formats paise into currency format with a symbol prefix (e.g. 25000 -> "₹ 250.00").
-  static String formatCurrency(int paise, {String symbol = '₹'}) {
-    return '$symbol ${paiseToDecimalString(paise)}';
+  static String formatCurrency(
+    int paise, {
+    String symbol = '₹',
+    bool includeSpace = true,
+  }) {
+    final separator = includeSpace ? ' ' : '';
+    return '$symbol$separator${paiseToDecimalString(paise)}';
+  }
+
+  /// Formats paise directly into a concise price tag without space (e.g. 25000 -> "₹250.00").
+  static String formatPaise(int paise, {String symbol = '₹'}) {
+    return formatCurrency(paise, symbol: symbol, includeSpace: false);
   }
 
   /// Parses user decimal input into integer paise (cents).
