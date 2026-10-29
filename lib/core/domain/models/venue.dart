@@ -22,6 +22,7 @@ class Venue {
     String? slug,
     String? primaryColor,
     String? logoPath,
+    bool clearLogo = false,
     DateTime? createdAt,
   }) {
     return Venue(
@@ -29,7 +30,7 @@ class Venue {
       name: name ?? this.name,
       slug: slug ?? this.slug,
       primaryColor: primaryColor ?? this.primaryColor,
-      logoPath: logoPath ?? this.logoPath,
+      logoPath: clearLogo ? null : (logoPath ?? this.logoPath),
       createdAt: createdAt ?? this.createdAt,
     );
   }

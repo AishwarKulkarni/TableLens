@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import '../domain/models/venue.dart';
+import '../domain/models/venue_theme.dart';
 import '../domain/models/menu_category.dart';
 import '../domain/models/dish.dart';
 import '../domain/models/order.dart';
@@ -228,6 +229,45 @@ class FakeAuthVenueService implements AuthVenueService {
     final venueId = currentVenueId;
     if (venueId == null) return null;
     return _venues[venueId];
+  }
+
+  @override
+  Future<Venue> updateVenueSettings({
+    required String venueId,
+    required String name,
+    String? primaryColor,
+    String? logoPath,
+  }) async {
+    final existing = _venues[venueId];
+    if (existing == null) {
+      throw StateError('Venue not found: $venueId');
+    }
+
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'Venue name cannot be empty');
+    }
+
+    if (primaryColor != null && !VenueTheme.isValidHex(primaryColor)) {
+      throw ArgumentError.value(primaryColor, 'primaryColor', 'Invalid primary color hex code');
+    }
+
+    final updated = existing.copyWith(
+      name: trimmedName,
+      primaryColor: primaryColor ?? existing.primaryColor,
+      logoPath: logoPath,
+      clearLogo: logoPath == null,
+    );
+    _venues[venueId] = updated;
+    return updated;
+  }
+
+  @override
+  Future<Venue?> getVenueBySlug(String slug) async {
+    return _venues.values.cast<Venue?>().firstWhere(
+      (v) => v?.slug == slug,
+      orElse: () => null,
+    );
   }
 }
 
@@ -469,6 +509,17 @@ class FakeTableRepository implements TableRepository {
       throw StateError('Cannot delete table with order history (ON DELETE RESTRICT).');
     }
     _tables.remove(tableId);
+  }
+
+  @override
+  Future<RestaurantTable?> getTableByNumber({
+    required String venueId,
+    required int tableNumber,
+  }) async {
+    return _tables.values.cast<RestaurantTable?>().firstWhere(
+      (t) => t?.venueId == venueId && t?.tableNumber == tableNumber,
+      orElse: () => null,
+    );
   }
 }
 

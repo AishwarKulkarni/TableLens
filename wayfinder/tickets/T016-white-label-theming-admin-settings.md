@@ -2,7 +2,7 @@
 id: T016
 title: "White-label theming & admin settings"
 type: task
-status: ready-for-agent
+status: done
 assigned: -
 blocked-by: [T013]
 blocks: [T017]
@@ -19,18 +19,18 @@ Venue settings screen (`/admin/settings`) empowering venue owners to manage venu
 
 **Blocked by:** [T013](T013-auth-and-venue-onboarding.md)
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Acceptance Criteria
 
-- [ ] `/admin/settings` screen with editable Venue Name, read-only immutable Venue Slug with "Copy Live URL" button, and read-only Owner Email.
-- [ ] Theme customization panel with:
+- [x] `/admin/settings` screen with editable Venue Name, read-only immutable Venue Slug with "Copy Live URL" button, and read-only Owner Email.
+- [x] Theme customization panel with:
   - 8 curated dining preset color chips (Warm Coral, Bistro Crimson, Saffron Gold, Botanical Emerald, Rustic Terracotta, Ocean Teal, Espresso Bronze, Midnight Luxe).
   - Custom hex text input validated against `^#[0-9A-Fa-f]{6}$`.
   - W3C relative luminance contrast computation that guarantees button text is dark charcoal (`#111827`) if luminance > 0.4, or crisp white (`#FFFFFF`) otherwise.
-- [ ] Brand logo file uploader (PNG, WEBP, JPEG ≤ 2 MB) that uploads to `venue-assets/{venue_id}/logo.{ext}`.
-- [ ] "Remove Logo" and "Reset to Default" buttons.
-- [ ] Side-by-side interactive mobile mockup card rendering live accent color and logo changes before saving.
-- [ ] "Save Settings" button persists theme JSON to `venues.theme` and updates venue name.
-- [ ] Tests verify hex regex validation, luminance contrast threshold calculation, theme persistence, and logo upload invocation.
+- [x] Brand logo file uploader (PNG, WEBP, JPEG ≤ 2 MB) that uploads to `venue-assets/{venue_id}/logo.{ext}`.
+- [x] "Remove Logo" and "Reset to Default" buttons.
+- [x] Side-by-side interactive mobile mockup card rendering live accent color and logo changes before saving.
+- [x] "Save Settings" button persists theme JSON to `venues.theme` and updates venue name.
+- [x] Tests verify hex regex validation, luminance contrast threshold calculation, theme persistence, and logo upload invocation.
 

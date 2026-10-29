@@ -18,6 +18,13 @@ abstract class AuthVenueService {
   Future<void> signOut();
   Future<Venue> createVenueAndClaimSlug({required String name, required String slug});
   Future<Venue?> getCurrentVenue();
+  Future<Venue> updateVenueSettings({
+    required String venueId,
+    required String name,
+    String? primaryColor,
+    String? logoPath,
+  });
+  Future<Venue?> getVenueBySlug(String slug);
 }
 
 /// Menu Management (Categories & Dishes) contract.
@@ -56,6 +63,7 @@ abstract class TableRepository {
   Future<void> deleteTable(String tableId);
   Future<bool> hasOrderHistory(String tableId);
   Future<int> getNextTableNumber(String venueId);
+  Future<RestaurantTable?> getTableByNumber({required String venueId, required int tableNumber});
 }
 
 /// Asset storage service contract.
