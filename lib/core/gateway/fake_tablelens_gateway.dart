@@ -448,6 +448,7 @@ class FakeOrderRepository implements OrderRepository {
       _orders[orderId] = order.copyWith(
         status: OrderStatus.pending,
         completedAt: null,
+        clearCompletedAt: true,
       );
       _emitActiveOrders(order.venueId);
     }
@@ -462,7 +463,29 @@ class FakeOrderRepository implements OrderRepository {
     DateTime? endDate,
     String? tableId,
   }) async {
-    return _orders.values.where((o) => o.venueId == venueId).toList();
+    var list = _orders.values.where((o) => o.venueId == venueId);
+    if (tableId != null) {
+      list = list.where((o) => o.tableId == tableId);
+    }
+    if (startDate != null) {
+      list = list.where((o) =>
+          (o.completedAt ?? o.submittedAt).isAfter(startDate) ||
+          (o.completedAt ?? o.submittedAt).isAtSameMomentAs(startDate));
+    }
+    if (endDate != null) {
+      list = list.where((o) =>
+          (o.completedAt ?? o.submittedAt).isBefore(endDate) ||
+          (o.completedAt ?? o.submittedAt).isAtSameMomentAs(endDate));
+    }
+    final result = list.toList();
+    result.sort((a, b) {
+      final tA = a.completedAt ?? a.submittedAt;
+      final tB = b.completedAt ?? b.submittedAt;
+      return tB.compareTo(tA);
+    });
+    final startIndex = (page - 1) * pageSize;
+    if (startIndex >= result.length) return [];
+    return result.skip(startIndex).take(pageSize).toList();
   }
 
   void _emitActiveOrders(String venueId) {

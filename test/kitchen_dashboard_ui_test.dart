@@ -339,6 +339,8 @@ void main() {
 
       await tester.tap(find.text('MARK DONE  ✓'));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump();
 
       expect(find.text('TABLE 3'), findsNothing);
       expect(find.text('ALL ORDERS SERVED!'), findsOneWidget);

@@ -7,6 +7,8 @@ import '../widgets/kitchen_header_bar.dart';
 import '../widgets/order_card.dart';
 import '../widgets/empty_kitchen_view.dart';
 import '../widgets/start_shift_dialog.dart';
+import '../widgets/history_drawer.dart';
+import '../widgets/floating_undo_banner.dart';
 
 /// Back-of-house Kitchen Dashboard screen displaying real-time FIFO order queue,
 /// color-coded timers, audio alerts, and fullscreen mode.
@@ -25,6 +27,7 @@ class KitchenDashboardScreen extends StatefulWidget {
 }
 
 class _KitchenDashboardScreenState extends State<KitchenDashboardScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   KitchenDashboardController? _controller;
   bool _initialized = false;
 
@@ -91,7 +94,26 @@ class _KitchenDashboardScreenState extends State<KitchenDashboardScreen> {
     }
 
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: KitchenTheme.background,
+      endDrawer: HistoryDrawer(
+        completedOrders: controller.completedOrders,
+        completedCount: controller.completedCount,
+        formatCompletedTime: (dt) => controller.formatCompletedTime(dt),
+        onRecallOrder: (orderId) async {
+          final recalled = controller.completedOrders.where((o) => o.id == orderId).firstOrNull;
+          await controller.recallOrder(orderId);
+          if (mounted && recalled != null) {
+            ScaffoldMessenger.of(this.context).showSnackBar(
+              SnackBar(
+                content: Text('Table ${recalled.tableNumber} recalled to active queue.'),
+                duration: const Duration(seconds: 2),
+              ),
+            );
+          }
+        },
+        onClose: () => _scaffoldKey.currentState?.closeEndDrawer(),
+      ),
       body: Stack(
         children: [
           SafeArea(
@@ -109,12 +131,8 @@ class _KitchenDashboardScreenState extends State<KitchenDashboardScreen> {
                   onToggleFullscreen: controller.toggleFullscreen,
                   onRefresh: controller.refresh,
                   onOpenHistory: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Order history drawer will be available in T020.'),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
+                    controller.loadCompletedOrders();
+                    _scaffoldKey.currentState?.openEndDrawer();
                   },
                 ),
 
@@ -166,6 +184,23 @@ class _KitchenDashboardScreenState extends State<KitchenDashboardScreen> {
               ],
             ),
           ),
+
+          // Floating 5-Second Undo Banner
+          if (controller.hasActiveUndo && controller.lastBumpedOrder != null)
+            Positioned(
+              bottom: 24,
+              left: 16,
+              right: 16,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: FloatingUndoBanner(
+                  order: controller.lastBumpedOrder!,
+                  countdownSeconds: controller.undoCountdownSeconds,
+                  onUndo: controller.undoBump,
+                  onDismiss: controller.dismissUndo,
+                ),
+              ),
+            ),
 
           // "Start Shift" Autoplay Audio Unlock Modal
           if (!controller.isShiftStarted)

@@ -58,6 +58,7 @@ class Order {
     OrderStatus? status,
     DateTime? submittedAt,
     DateTime? completedAt,
+    bool clearCompletedAt = false,
     List<OrderItemSnapshot>? items,
   }) {
     return Order(
@@ -67,7 +68,7 @@ class Order {
       tableId: tableId ?? this.tableId,
       status: status ?? this.status,
       submittedAt: submittedAt ?? this.submittedAt,
-      completedAt: completedAt ?? this.completedAt,
+      completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
       items: items ?? this.items,
     );
   }
