@@ -110,9 +110,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final theme = Theme.of(context);
     final currentSlug = _slugController.text.trim();
     final displaySlug = currentSlug.isNotEmpty ? currentSlug : 'your-venue';
+    final base = TableUrlService.resolveBaseUrl();
+    final scheme = (base.startsWith('localhost') || base.startsWith('127.0.0.1')) ? 'http://' : 'https://';
     final previewUrl = TableUrlService.isValidVenueSlug(displaySlug)
         ? TableUrlService.buildCanonicalUrl(venueSlug: displaySlug, tableNumber: 1)
-        : 'https://tablelens.app/v/$displaySlug/table/1';
+        : '$scheme$base/v/$displaySlug/table/1';
 
     return Scaffold(
       appBar: AppBar(

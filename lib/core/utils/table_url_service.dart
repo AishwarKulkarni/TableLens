@@ -1,9 +1,29 @@
+import 'package:flutter/foundation.dart';
 import '../constants/url_constants.dart';
 
 /// Service responsible for constructing, validating, and normalizing table URLs
 /// used in QR codes and customer AR routing.
 class TableUrlService {
   TableUrlService._();
+
+  /// Resolves the effective base URL for QR codes and preview URLs.
+  /// If [explicitBase] differs from the default, it is respected.
+  /// When running in browser on localhost or loopback (127.0.0.1) without custom BASE_URL override,
+  /// falls back to current browser authority (host and port) so local developer testing works out of the box.
+  static String resolveBaseUrl([String explicitBase = UrlConstants.defaultBaseUrl]) {
+    if (explicitBase != UrlConstants.defaultBaseUrl && explicitBase.isNotEmpty) {
+      return explicitBase;
+    }
+    const envBase = String.fromEnvironment('BASE_URL');
+    if (envBase.isNotEmpty) return envBase;
+    if (kIsWeb) {
+      final host = Uri.base.host.toLowerCase();
+      if (host == 'localhost' || host == '127.0.0.1') {
+        return Uri.base.hasPort ? '${Uri.base.host}:${Uri.base.port}' : Uri.base.host;
+      }
+    }
+    return UrlConstants.defaultBaseUrl;
+  }
 
   /// Validates whether a venue slug conforms to the system format:
   /// Lowercase alphanumeric with single internal hyphens (`^[a-z0-9]+(?:-[a-z0-9]+)*$`).
@@ -51,13 +71,15 @@ class TableUrlService {
     }
 
     // Clean base URL: strip trailing slashes and detect scheme
-    var cleanedBase = baseUrl.trim();
+    final effectiveBase = resolveBaseUrl(baseUrl);
+    var cleanedBase = effectiveBase.trim();
     while (cleanedBase.endsWith('/')) {
       cleanedBase = cleanedBase.substring(0, cleanedBase.length - 1);
     }
 
     final hasScheme = cleanedBase.startsWith('http://') || cleanedBase.startsWith('https://');
-    final schemePrefix = hasScheme ? '' : 'https://';
+    final isLocal = cleanedBase.startsWith('localhost') || cleanedBase.startsWith('127.0.0.1');
+    final schemePrefix = hasScheme ? '' : (isLocal ? 'http://' : 'https://');
 
     return '$schemePrefix$cleanedBase${UrlConstants.venuePathPrefix}/$venueSlug${UrlConstants.tablePathPrefix}/$tableNumber';
   }

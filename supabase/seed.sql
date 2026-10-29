@@ -16,6 +16,10 @@ INSERT INTO auth.users (
   email,
   encrypted_password,
   email_confirmed_at,
+  confirmation_token,
+  recovery_token,
+  email_change_token_new,
+  email_change,
   raw_app_meta_data,
   raw_user_meta_data,
   created_at,
@@ -29,6 +33,10 @@ VALUES (
   'owner@demokitchen.com',
   crypt('password123', gen_salt('bf')),
   NOW(),
+  '',
+  '',
+  '',
+  '',
   '{"provider":"email","providers":["email"]}',
   '{"full_name":"Demo Owner"}',
   NOW(),
@@ -36,7 +44,33 @@ VALUES (
 )
 ON CONFLICT (id) DO UPDATE SET
   email = EXCLUDED.email,
-  encrypted_password = EXCLUDED.encrypted_password;
+  encrypted_password = EXCLUDED.encrypted_password,
+  confirmation_token = '',
+  recovery_token = '',
+  email_change_token_new = '',
+  email_change = '';
+
+INSERT INTO auth.identities (
+  id,
+  user_id,
+  identity_data,
+  provider,
+  provider_id,
+  last_sign_in_at,
+  created_at,
+  updated_at
+)
+VALUES (
+  'a0000000-0000-0000-0000-000000000001',
+  'a0000000-0000-0000-0000-000000000001',
+  '{"sub":"a0000000-0000-0000-0000-000000000001","email":"owner@demokitchen.com"}'::jsonb,
+  'email',
+  'owner@demokitchen.com',
+  NOW(),
+  NOW(),
+  NOW()
+)
+ON CONFLICT (provider, provider_id) DO NOTHING;
 
 -- ---------------------------------------------------------------------------
 -- 2. Demo Venue

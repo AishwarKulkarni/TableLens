@@ -4,7 +4,10 @@ class UrlConstants {
 
   /// Default production root domain.
   /// Can be overridden at build time via `--dart-define=BASE_URL=...`
-  static const String defaultBaseUrl = 'tablelens.app';
+  static const String defaultBaseUrl = String.fromEnvironment(
+    'BASE_URL',
+    defaultValue: 'tablelens.app',
+  );
 
   /// Standard path prefix for venue and table routes.
   static const String venuePathPrefix = '/v';
