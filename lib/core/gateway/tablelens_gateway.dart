@@ -53,6 +53,14 @@ abstract class OrderRepository {
     DateTime? startDate,
     DateTime? endDate,
     String? tableId,
+    OrderStatus? status,
+  });
+  Future<int> getOrderHistoryCount(
+    String venueId, {
+    DateTime? startDate,
+    DateTime? endDate,
+    String? tableId,
+    OrderStatus? status,
   });
 }
 

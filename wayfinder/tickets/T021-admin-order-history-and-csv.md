@@ -2,8 +2,8 @@
 id: T021
 title: "Admin order history & CSV reporting"
 type: task
-status: ready-for-agent
-assigned: -
+status: done
+assigned: agent
 blocked-by: [T013, T018]
 blocks: []
 ---
@@ -23,12 +23,12 @@ Order auditing and historical reporting within the Admin Panel (`/admin/orders`)
 
 ## Acceptance Criteria
 
-- [ ] Route `/admin/orders` displaying a paginated table of completed and pending orders.
-- [ ] Table columns: Order ID, Table Number, Submitted Timestamp, Item Count, Total Price (formatted in currency from paise), and Status badge.
-- [ ] Row expansion reveals itemized line items showing `dish_name_snapshot`, quantity, `dish_price_snapshot`, and special request notes.
-- [ ] Filter controls: Date picker / filter presets (Today, Yesterday, Last 7 Days) and Table Number dropdown.
-- [ ] Pagination controls: Previous / Next page with current page indicator (20 orders per page).
-- [ ] "Export to CSV" button generates client-side CSV file containing all filtered order rows and triggers immediate browser download.
-- [ ] Zero Realtime WebSocket overhead: queries executed purely over stateless REST.
-- [ ] Tests verify pagination query parameters, snapshot rendering integrity, date filtering, and CSV serialization.
+- [x] Route `/admin/orders` displaying a paginated table of completed and pending orders.
+- [x] Table columns: Order ID, Table Number, Submitted Timestamp, Item Count, Total Price (formatted in currency from paise), and Status badge.
+- [x] Row expansion reveals itemized line items showing `dish_name_snapshot`, quantity, `dish_price_snapshot`, and special request notes.
+- [x] Filter controls: Date picker / filter presets (Today, Yesterday, Last 7 Days) and Table Number dropdown.
+- [x] Pagination controls: Previous / Next page with current page indicator (20 orders per page).
+- [x] "Export to CSV" button generates client-side CSV file containing all filtered order rows and triggers immediate browser download.
+- [x] Zero Realtime WebSocket overhead: queries executed purely over stateless REST.
+- [x] Tests verify pagination query parameters, snapshot rendering integrity, date filtering, and CSV serialization.
 

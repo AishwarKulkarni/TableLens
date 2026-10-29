@@ -32,6 +32,7 @@ class FakeTableLensGateway implements TableLensGateway {
   FakeTableLensGateway({
     UserSession? initialUser,
     FakeOrderRepository? orderRepo,
+    FakeTableRepository? tableRepo,
   }) {
     // Seed initial entities
     final venues = <String, Venue>{
@@ -130,7 +131,7 @@ class FakeTableLensGateway implements TableLensGateway {
     authService = FakeAuthVenueService(venues: venues, initialUser: initialUser);
     menuRepository = FakeMenuRepository(categories: categories, dishes: dishes);
     orderRepository = orderRepo ?? FakeOrderRepository(initialOrders: initialOrders);
-    tableRepository = FakeTableRepository(tables: tables, orderRepo: orderRepository);
+    tableRepository = tableRepo ?? FakeTableRepository(tables: tables, orderRepo: orderRepository);
     storageService = FakeStorageService();
   }
 }
@@ -454,6 +455,54 @@ class FakeOrderRepository implements OrderRepository {
     }
   }
 
+  Iterable<Order> _filterOrders(
+    String venueId, {
+    DateTime? startDate,
+    DateTime? endDate,
+    String? tableId,
+    OrderStatus? status,
+  }) {
+    var list = _orders.values.where((o) => o.venueId == venueId);
+    if (tableId != null && tableId.isNotEmpty) {
+      list = list.where((o) =>
+          o.tableId == tableId ||
+          o.tableNumber.toString() == tableId ||
+          (tableId.startsWith('tbl-') &&
+              o.tableNumber.toString() == tableId.replaceAll('tbl-', '')));
+    }
+    if (status != null) {
+      list = list.where((o) => o.status == status);
+    }
+    if (startDate != null) {
+      list = list.where((o) =>
+          o.submittedAt.isAfter(startDate) ||
+          o.submittedAt.isAtSameMomentAs(startDate));
+    }
+    if (endDate != null) {
+      list = list.where((o) =>
+          o.submittedAt.isBefore(endDate) ||
+          o.submittedAt.isAtSameMomentAs(endDate));
+    }
+    return list;
+  }
+
+  @override
+  Future<int> getOrderHistoryCount(
+    String venueId, {
+    DateTime? startDate,
+    DateTime? endDate,
+    String? tableId,
+    OrderStatus? status,
+  }) async {
+    return _filterOrders(
+      venueId,
+      startDate: startDate,
+      endDate: endDate,
+      tableId: tableId,
+      status: status,
+    ).length;
+  }
+
   @override
   Future<List<Order>> getOrderHistory(
     String venueId, {
@@ -462,30 +511,20 @@ class FakeOrderRepository implements OrderRepository {
     DateTime? startDate,
     DateTime? endDate,
     String? tableId,
+    OrderStatus? status,
   }) async {
-    var list = _orders.values.where((o) => o.venueId == venueId);
-    if (tableId != null) {
-      list = list.where((o) => o.tableId == tableId);
-    }
-    if (startDate != null) {
-      list = list.where((o) =>
-          (o.completedAt ?? o.submittedAt).isAfter(startDate) ||
-          (o.completedAt ?? o.submittedAt).isAtSameMomentAs(startDate));
-    }
-    if (endDate != null) {
-      list = list.where((o) =>
-          (o.completedAt ?? o.submittedAt).isBefore(endDate) ||
-          (o.completedAt ?? o.submittedAt).isAtSameMomentAs(endDate));
-    }
-    final result = list.toList();
-    result.sort((a, b) {
-      final tA = a.completedAt ?? a.submittedAt;
-      final tB = b.completedAt ?? b.submittedAt;
-      return tB.compareTo(tA);
-    });
+    final list = _filterOrders(
+      venueId,
+      startDate: startDate,
+      endDate: endDate,
+      tableId: tableId,
+      status: status,
+    ).toList();
+    list.sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
+    if (pageSize <= 0) return list;
     final startIndex = (page - 1) * pageSize;
-    if (startIndex >= result.length) return [];
-    return result.skip(startIndex).take(pageSize).toList();
+    if (startIndex >= list.length) return [];
+    return list.skip(startIndex).take(pageSize).toList();
   }
 
   void _emitActiveOrders(String venueId) {
