@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 /// Adapter interface for requesting and checking camera permissions across platforms.
 abstract class CameraPermissionAdapter {
   Future<bool> requestCameraPermission();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ar_menu/core/domain/models/dish.dart';
+import 'package:ar_menu/core/domain/models/order_draft.dart';
 import 'package:ar_menu/core/gateway/fake_tablelens_gateway.dart';
 import 'package:ar_menu/core/presentation/screens/customer_ar_viewer_screen.dart';
 import 'package:ar_menu/core/presentation/screens/venue_not_found_screen.dart';
@@ -8,6 +9,7 @@ import 'package:ar_menu/core/presentation/screens/table_not_found_screen.dart';
 import 'package:ar_menu/core/presentation/tablelens_gateway_scope.dart';
 import 'package:ar_menu/features/ar_viewer/services/camera_permission_adapter.dart';
 import 'package:ar_menu/features/ar_viewer/services/model_viewer_adapter.dart';
+import 'package:ar_menu/features/ar_viewer/services/order_storage_adapter.dart';
 
 class MockCameraPermissionAdapter implements CameraPermissionAdapter {
   bool shouldGrant;
@@ -57,9 +59,12 @@ void main() {
     late MockCameraPermissionAdapter cameraAdapter;
     late MockModelViewerAdapter modelAdapter;
 
+    late MemoryOrderStorageAdapter storageAdapter;
+
     setUp(() async {
       cameraAdapter = MockCameraPermissionAdapter(shouldGrant: true);
       modelAdapter = MockModelViewerAdapter();
+      storageAdapter = MemoryOrderStorageAdapter();
 
       gateway = FakeTableLensGateway();
 
@@ -106,6 +111,7 @@ void main() {
     Widget createTestableWidget({
       required String venueSlug,
       required int tableNumber,
+      OrderStorageAdapter? customStorageAdapter,
     }) {
       return MaterialApp(
         home: TableLensGatewayScope(
@@ -115,6 +121,7 @@ void main() {
             tableNumber: tableNumber,
             cameraAdapter: cameraAdapter,
             modelViewerAdapter: modelAdapter,
+            storageAdapter: customStorageAdapter ?? storageAdapter,
           ),
         ),
       );
@@ -248,6 +255,126 @@ void main() {
       // Dish card and 3D model stage are still fully interactive
       expect(find.text('Crispy Truffle Fries'), findsOneWidget);
       expect(find.byKey(const ValueKey('mock-model-viewer')), findsOneWidget);
+    });
+
+    testWidgets('Add to Cart button increments cart and animated badge on Floating Cart FAB', (tester) async {
+      await tester.pumpWidget(
+        createTestableWidget(venueSlug: 'demo-kitchen', tableNumber: 1),
+      );
+      await tester.pumpAndSettle();
+
+      // Check FAB initial badge count: 0
+      expect(find.byKey(const ValueKey('cart-fab')), findsOneWidget);
+      expect(find.text('0'), findsOneWidget);
+
+      // Tap Add to Cart on active dish (Crispy Truffle Fries)
+      final addButton = find.byKey(const ValueKey('add-to-cart-button'));
+      expect(addButton, findsOneWidget);
+      await tester.tap(addButton);
+      await tester.pumpAndSettle();
+
+      // Badge increments to 1
+      expect(find.text('1'), findsOneWidget);
+
+      // Tap Add to Cart again
+      await tester.tap(addButton);
+      await tester.pumpAndSettle();
+
+      // Badge increments to 2
+      expect(find.text('2'), findsOneWidget);
+    });
+
+    testWidgets('Tapping FAB opens cart bottom sheet and Send to Kitchen submits order with frozen snapshots', (tester) async {
+      await tester.pumpWidget(
+        createTestableWidget(venueSlug: 'demo-kitchen', tableNumber: 1),
+      );
+      await tester.pumpAndSettle();
+
+      // Add active dish (Crispy Truffle Fries) to cart
+      await tester.tap(find.byKey(const ValueKey('add-to-cart-button')));
+      await tester.pumpAndSettle();
+
+      // Tap Floating Cart FAB to slide up cart bottom sheet
+      await tester.tap(find.byKey(const ValueKey('cart-fab')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('cart-bottom-sheet')), findsOneWidget);
+      expect(find.text('Crispy Truffle Fries'), findsWidgets);
+      expect(find.byKey(const ValueKey('send-to-kitchen-button')), findsOneWidget);
+
+      // Tap Send to Kitchen
+      await tester.tap(find.byKey(const ValueKey('send-to-kitchen-button')));
+      await tester.pumpAndSettle();
+
+      // Celebration modal is displayed with Table Number and Prep Time
+      expect(find.byKey(const ValueKey('order-celebration-dialog')), findsOneWidget);
+      expect(find.textContaining('Table 1'), findsWidgets);
+      expect(find.textContaining('15–20 mins'), findsWidgets);
+
+      // Token cached in storage under {venue_id}_{table_number}
+      final cachedToken = await storageAdapter.getOrderToken(
+        venueId: 'v-demo-kitchen',
+        tableNumber: 1,
+      );
+      expect(cachedToken, isNotNull);
+
+      // Dismiss celebration dialog
+      await tester.tap(find.byKey(const ValueKey('celebration-dismiss-button')));
+      await tester.pumpAndSettle();
+
+      // Rescan / Active order banner is now visible on the screen!
+      expect(find.byKey(const ValueKey('active-order-banner')), findsOneWidget);
+    });
+
+    testWidgets('Re-scanning table QR code detects existing cached order in localStorage and presents order summary', (tester) async {
+      // Pre-seed an order and cache token in storage
+      const preDraft = OrderDraft(
+        venueId: 'v-demo-kitchen',
+        tableNumber: 1,
+        tableId: 'tbl-1',
+        items: [
+          OrderDraftItem(
+            dish: Dish(
+              id: 'dish-1',
+              venueId: 'v-demo-kitchen',
+              categoryId: 'cat-starters',
+              name: 'Crispy Truffle Fries',
+              description: 'Hand-cut fries',
+              priceInPaise: 25000,
+              isAvailable: true,
+              sortOrder: 10,
+            ),
+            quantity: 2,
+            specialRequest: 'well done',
+          ),
+        ],
+      );
+      final submitted = await gateway.orderRepository.submitOrder(preDraft);
+      await storageAdapter.saveOrderToken(
+        venueId: 'v-demo-kitchen',
+        tableNumber: 1,
+        orderId: submitted.orderId,
+      );
+
+      // Mount screen (simulating customer re-scanning table QR code)
+      await tester.pumpWidget(
+        createTestableWidget(venueSlug: 'demo-kitchen', tableNumber: 1),
+      );
+      await tester.pumpAndSettle();
+
+      // Active order banner is immediately visible on load!
+      expect(find.byKey(const ValueKey('active-order-banner')), findsOneWidget);
+      expect(find.textContaining('Table 1'), findsWidgets);
+
+      // Tapping View Order opens the bottom sheet with active order summary
+      await tester.tap(find.byKey(const ValueKey('view-active-order-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('active-order-summary-view')), findsOneWidget);
+      expect(find.text('Crispy Truffle Fries'), findsWidgets);
+      expect(find.text('Note: well done'), findsOneWidget);
+      expect(find.textContaining('15–20 mins'), findsWidgets);
+      expect(find.text('Your cart is empty'), findsNothing);
     });
   });
 }

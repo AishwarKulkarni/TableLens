@@ -4,9 +4,12 @@ import '../../../features/ar_viewer/presentation/widgets/ar_viewer_header.dart';
 import '../../../features/ar_viewer/presentation/widgets/category_pill_bar.dart';
 import '../../../features/ar_viewer/presentation/widgets/dish_3d_stage.dart';
 import '../../../features/ar_viewer/presentation/widgets/floating_dish_card.dart';
+import '../../../features/ar_viewer/presentation/widgets/cart_floating_action_button.dart';
+import '../../../features/ar_viewer/presentation/widgets/cart_bottom_sheet.dart';
 import '../../../features/ar_viewer/presentation/widgets/studio_backdrop_view.dart';
 import '../../../features/ar_viewer/services/camera_permission_adapter.dart';
 import '../../../features/ar_viewer/services/model_viewer_adapter.dart';
+import '../../../features/ar_viewer/services/order_storage_adapter.dart';
 import '../../domain/models/venue_theme.dart';
 import '../../gateway/tablelens_gateway.dart';
 import '../tablelens_gateway_scope.dart';
@@ -17,12 +20,15 @@ import 'table_not_found_screen.dart';
 /// Hydrates venue details, active theme tokens, categories, and dishes.
 /// Overlays 3D GLB dish models on camera feed with swipe gestures,
 /// category switching, Studio 3D Backdrop Mode, and high-res photo fallback.
+/// Provides persistent Floating Cart FAB, cart bottom sheet review,
+/// and order submission dispatch.
 class CustomerArViewerScreen extends StatefulWidget {
   final String venueSlug;
   final int tableNumber;
   final TableLensGateway? gateway;
   final CameraPermissionAdapter? cameraAdapter;
   final ModelViewerAdapter? modelViewerAdapter;
+  final OrderStorageAdapter? storageAdapter;
 
   const CustomerArViewerScreen({
     super.key,
@@ -31,6 +37,7 @@ class CustomerArViewerScreen extends StatefulWidget {
     this.gateway,
     this.cameraAdapter,
     this.modelViewerAdapter,
+    this.storageAdapter,
   });
 
   @override
@@ -121,16 +128,21 @@ class _CustomerArViewerScreenState extends State<CustomerArViewerScreen> {
       logoUrl: logoUrl,
     );
 
-    // 5. Initialize controller
+    // 5. Initialize controller with order repository & storage adapter
     final controller = CustomerArViewerController(
       venue: venue,
       table: table,
       theme: theme,
       categories: categories,
       dishes: dishes,
+      orderRepository: gateway.orderRepository,
+      storageAdapter: widget.storageAdapter ?? OrderStorageAdapter.defaultAdapter(),
     );
 
-    // 6. Request camera permission
+    // 6. Check existing cached order in localStorage from previous session or rescan
+    await controller.hydrateExistingOrder();
+
+    // 7. Request camera permission
     final granted = await _cameraAdapter.requestCameraPermission();
     if (!granted) {
       controller.setCameraPermission(granted: false);
@@ -254,7 +266,127 @@ class _CustomerArViewerScreenState extends State<CustomerArViewerScreen> {
                   ),
                 ),
 
-                // Layer 4: Bottom Floating Frosted Glass Dish Card
+                // Layer 4: Rescan / Existing Active Order Notification Banner
+                if (controller.activeOrder != null)
+                  Positioned(
+                    top: 132,
+                    left: 16,
+                    right: 16,
+                    child: SafeArea(
+                      child: Container(
+                        key: const ValueKey('active-order-banner'),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xEE1E293B),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFF10B981).withOpacity(0.5)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF10B981).withOpacity(0.2),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.soup_kitchen_outlined, color: Color(0xFF10B981), size: 18),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Order in Kitchen (Table ${controller.activeOrder!.tableNumber})',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Est. prep time: 15–20 mins',
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.7),
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TextButton(
+                              key: const ValueKey('view-active-order-button'),
+                              onPressed: () {
+                                CartBottomSheet.show(
+                                  context: context,
+                                  controller: controller,
+                                  theme: controller.theme,
+                                );
+                              },
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF6EE7B7),
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              ),
+                              child: const Text('View Order', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // Layer 5: Screen-level Retry Banner (if submission failed and cart has items)
+                if (controller.submissionError != null && controller.cartItems.isNotEmpty)
+                  Positioned(
+                    top: 132,
+                    left: 16,
+                    right: 16,
+                    child: SafeArea(
+                      child: Container(
+                        key: const ValueKey('screen-retry-banner'),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEF4444).withOpacity(0.95),
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.wifi_off, color: Colors.white, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                controller.submissionError!,
+                                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => controller.retrySubmitOrder(),
+                              style: TextButton.styleFrom(foregroundColor: Colors.white),
+                              child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // Layer 6: Bottom Floating Frosted Glass Dish Card
                 if (currentDish != null)
                   Positioned(
                     left: 0,
@@ -268,11 +400,30 @@ class _CustomerArViewerScreenState extends State<CustomerArViewerScreen> {
                         totalDishesInCategory: controller.currentCategoryDishes.length,
                         currentDishIndex: controller.activeDishIndex,
                         onAddToCart: () {
-                          // Unblocks T018 Cart flow
+                          controller.addToCart(currentDish);
                         },
                       ),
                     ),
                   ),
+
+                // Layer 7: Floating Cart FAB with animated badge at bottom-right
+                Positioned(
+                  right: 20,
+                  bottom: currentDish != null ? 190 : 28,
+                  child: SafeArea(
+                    child: CartFloatingActionButton(
+                      controller: controller,
+                      theme: controller.theme,
+                      onPressed: () {
+                        CartBottomSheet.show(
+                          context: context,
+                          controller: controller,
+                          theme: controller.theme,
+                        );
+                      },
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

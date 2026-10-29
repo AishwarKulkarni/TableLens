@@ -2,8 +2,8 @@
 id: T018
 title: "Cart bottom sheet, special instructions & snapshot order submission"
 type: task
-status: ready-for-agent
-assigned: -
+status: done
+assigned: agent
 blocked-by: [T017]
 blocks: [T019, T021]
 ---
@@ -19,22 +19,22 @@ The in-session customer shopping cart and order submission pipeline within the A
 
 **Blocked by:** [T017](T017-customer-ar-viewer.md)
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Acceptance Criteria
 
-- [ ] "Add to Cart" button on active dish card increments in-memory cart line items.
-- [ ] Floating Cart FAB at bottom-right displays animated badge with current item count.
-- [ ] Tapping FAB slides up itemized cart review bottom sheet.
-- [ ] Inline quantity steppers `[-] [Qty] [+]` update quantities or remove items when decremented to 0.
-- [ ] Per-item special request text field (e.g. "extra spicy", "no onions") saved to line item state.
-- [ ] Subtotal and total calculated from integer paise and displayed in currency format.
-- [ ] "Send to Kitchen" button dispatches order via `OrderRepository`:
+- [x] "Add to Cart" button on active dish card increments in-memory cart line items.
+- [x] Floating Cart FAB at bottom-right displays animated badge with current item count.
+- [x] Tapping FAB slides up itemized cart review bottom sheet.
+- [x] Inline quantity steppers `[-] [Qty] [+]` update quantities or remove items when decremented to 0.
+- [x] Per-item special request text field (e.g. "extra spicy", "no onions") saved to line item state.
+- [x] Subtotal and total calculated from integer paise and displayed in currency format.
+- [x] "Send to Kitchen" button dispatches order via `OrderRepository`:
   - Inserts `orders` with `status = 'pending'`, `table_id`, `venue_id`, and `table_number`.
   - Inserts `line_items` freezing `dish_name_snapshot` and `dish_price_snapshot`.
-- [ ] Caches returned order UUID to `localStorage` under `{venue_id}_{table_number}`.
-- [ ] Displays celebration modal showing Table Number and estimated preparation time.
-- [ ] Re-scanning table QR code detects existing cached order in `localStorage` and presents current order summary instead of empty cart.
-- [ ] Network error during submission preserves cart in memory and offers an immediate retry banner.
-- [ ] Tests verify cart calculations, special request handling, snapshot freezing logic, and local storage token caching.
+- [x] Caches returned order UUID to `localStorage` under `{venue_id}_{table_number}`.
+- [x] Displays celebration modal showing Table Number and estimated preparation time.
+- [x] Re-scanning table QR code detects existing cached order in `localStorage` and presents current order summary instead of empty cart.
+- [x] Network error during submission preserves cart in memory and offers an immediate retry banner.
+- [x] Tests verify cart calculations, special request handling, snapshot freezing logic, and local storage token caching.
 

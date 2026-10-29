@@ -378,6 +378,7 @@ class FakeOrderRepository implements OrderRepository {
       id: orderId,
       venueId: draft.venueId,
       tableNumber: draft.tableNumber,
+      tableId: draft.tableId,
       status: OrderStatus.pending,
       submittedAt: DateTime.now(),
       items: lineItems,

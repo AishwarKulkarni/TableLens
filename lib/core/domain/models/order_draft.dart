@@ -29,11 +29,13 @@ class OrderDraftItem {
 class OrderDraft {
   final String venueId;
   final int tableNumber;
+  final String? tableId;
   final List<OrderDraftItem> items;
 
   const OrderDraft({
     required this.venueId,
     required this.tableNumber,
+    this.tableId,
     required this.items,
   });
 }

@@ -29,6 +29,7 @@ class Order {
   final String id;
   final String venueId;
   final int tableNumber;
+  final String? tableId;
   final OrderStatus status;
   final DateTime submittedAt;
   final DateTime? completedAt;
@@ -38,6 +39,7 @@ class Order {
     required this.id,
     required this.venueId,
     required this.tableNumber,
+    this.tableId,
     required this.status,
     required this.submittedAt,
     this.completedAt,
@@ -52,6 +54,7 @@ class Order {
     String? id,
     String? venueId,
     int? tableNumber,
+    String? tableId,
     OrderStatus? status,
     DateTime? submittedAt,
     DateTime? completedAt,
@@ -61,6 +64,7 @@ class Order {
       id: id ?? this.id,
       venueId: venueId ?? this.venueId,
       tableNumber: tableNumber ?? this.tableNumber,
+      tableId: tableId ?? this.tableId,
       status: status ?? this.status,
       submittedAt: submittedAt ?? this.submittedAt,
       completedAt: completedAt ?? this.completedAt,
