@@ -392,16 +392,14 @@ void main() {
 
       // Tablet A marks order done
       await tabletA.markOrderDone('ord-multi-1');
-
-      // Wait a microtask for stream broadcast
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await tester.pump(const Duration(milliseconds: 50));
 
       // Tablet B's stream listener automatically receives update and dismisses order
       expect(tabletB.pendingOrders.length, 0);
 
       // Now Tablet A recalls the order
       await tabletA.recallOrder('ord-multi-1');
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await tester.pump(const Duration(milliseconds: 50));
 
       // Tablet B automatically receives the recalled order in its active queue
       expect(tabletB.pendingOrders.length, 1);
@@ -413,6 +411,9 @@ void main() {
 
     testWidgets('5 & 6. Slide-Over History Drawer (440px wide) & Recall to Active operational control',
         (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
       final now = DateTime.now();
       final orderCompleted1 = Order(
         id: 'ord-hist-1',
@@ -485,7 +486,8 @@ void main() {
 
       // Tap on History (2) in header
       await tester.tap(find.text('History (2)'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
       // Verify History Drawer opened
       expect(find.byType(HistoryDrawer), findsOneWidget);
@@ -525,7 +527,8 @@ void main() {
 
       // Close drawer
       await tester.tap(find.byKey(const Key('close-history-drawer-button')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
       // Live grid now displays TABLE 4
       expect(find.text('TABLE 4'), findsOneWidget);

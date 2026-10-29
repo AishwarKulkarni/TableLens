@@ -73,13 +73,15 @@ class HistoryDrawer extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'COMPLETED ORDERS (TODAY)',
-                style: TextStyle(
-                  color: KitchenTheme.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.5,
+              const Expanded(
+                child: Text(
+                  'COMPLETED ORDERS (TODAY)',
+                  style: TextStyle(
+                    color: KitchenTheme.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
               IconButton(
