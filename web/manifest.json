@@ -1,11 +1,20 @@
 {
+<<<<<<< HEAD
     "name": "ar_menu",
     "short_name": "ar_menu",
+=======
+    "name": "TableLens",
+    "short_name": "TableLens",
+>>>>>>> a9b5120 (Changed App Name)
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
+<<<<<<< HEAD
     "description": "A new Flutter project.",
+=======
+    "description": "TableLens - AR Restaurant Menu Experience",
+>>>>>>> a9b5120 (Changed App Name)
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

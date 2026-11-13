@@ -1,14 +1,25 @@
 # Miscellaneous
+<<<<<<< HEAD
 .env
+=======
+>>>>>>> a9b5120 (Changed App Name)
 *.class
 *.log
 *.pyc
 *.swp
 .DS_Store
 .atom/
+<<<<<<< HEAD
 .buildlog/
 .history
 .svn/
+=======
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+>>>>>>> a9b5120 (Changed App Name)
 migrate_working_dir/
 
 # IntelliJ related
@@ -17,6 +28,7 @@ migrate_working_dir/
 *.iws
 .idea/
 
+<<<<<<< HEAD
 # Visual Studio Code related
 .vscode/
 
@@ -31,6 +43,24 @@ migrate_working_dir/
 /build/
 
 # Symbol processing related
+=======
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+>>>>>>> a9b5120 (Changed App Name)
 app.*.symbols
 
 # Obfuscation related
@@ -41,3 +71,8 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+<<<<<<< HEAD
+=======
+# Widget Preview related
+.widget_preview/
+>>>>>>> a9b5120 (Changed App Name)

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # TableLens — Glossary
 
 ## Venue
@@ -53,3 +54,51 @@ The white-label visual branding configuration belonging to a Venue. Consists of 
 
 ## SaaS Platform
 The TableLens system — a single hosted deployment serving all Venues. Each Venue is isolated by its Venue Slug.
+=======
+# Restaurant Menu
+
+Digital QR-code-driven dining menu and table ordering web application for in-restaurant guests.
+
+## Language
+
+**Table Session**:
+The dining context bound to a specific physical table number extracted from the scanned QR code URL.
+_Avoid_: Guest session, Seat, Room
+
+**Menu Category**:
+A logical grouping of culinary offerings (such as Fast food, Pasta, Pizza, Vegan, Desserts) displayed as horizontal filter tabs.
+_Avoid_: Section, Group, Department
+
+**Menu Item**:
+A distinct culinary dish or beverage available for ordering, featuring pricing, description, dietary badges, and optional modifiers.
+_Avoid_: Product, Food, Article
+
+**Cart**:
+The local collection of selected menu items, quantities, and special instructions accumulated at a table prior to placing an order.
+_Avoid_: Tray, Basket, Bag, Bucket
+
+**Special Instruction**:
+A guest-specified preparation note or dietary remark attached to a specific menu item in the cart.
+_Avoid_: Customization, Comment, Note
+
+**Table Order**:
+A confirmed dispatch of cart items sent to the restaurant staff or kitchen display system for a specific table session.
+_Avoid_: Purchase, Transaction, Ticket, Invoice
+
+**Order Status**:
+The operational state of a Table Order reflecting its progression (e.g. Dispatched, In Preparation, Served).
+_Avoid_: State, Progress, Condition
+
+**Table Order History**:
+The chronological record of all Table Orders submitted during an active Table Session.
+_Avoid_: Past orders, Receipts, Previous orders
+
+**Restaurant Profile**:
+The configuration entity defining a restaurant's identity, branding assets, location, and currency formatting rules.
+_Avoid_: Store config, Restaurant settings, Metadata
+
+**Service Request**:
+A digital signal dispatched by a guest during an active Table Session to summon waitstaff or request the physical check.
+_Avoid_: Call, Waiter ping, Alert, Check request
+
+>>>>>>> a9b5120 (Changed App Name)

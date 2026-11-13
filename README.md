@@ -1,6 +1,12 @@
+<<<<<<< HEAD
 # ar_menu
 
 A new Flutter project.
+=======
+# TableLens
+
+AR Restaurant Menu Experience Flutter application.
+>>>>>>> a9b5120 (Changed App Name)
 
 ## Getting Started
 
