@@ -1,4 +1,5 @@
 import 'package:device_preview/device_preview.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'application/cart_cubit.dart';
@@ -16,9 +17,13 @@ import 'ui/atoms/app_colors.dart';
 import 'ui/pages/menu_page.dart';
 
 void main() {
-  DevicePreview.enable();
   configureAppUrlStrategy();
-  runApp(const TableLensApp());
+  runApp(
+    DevicePreview(
+      enabled: !kReleaseMode,
+      builder: (context) => const TableLensApp(),
+    ),
+  );
 }
 
 class TableLensApp extends StatelessWidget {
@@ -89,6 +94,9 @@ class TableLensApp extends StatelessWidget {
           ),
         ],
         child: MaterialApp(
+          useInheritedMediaQuery: true,
+          locale: DevicePreview.locale(context),
+          builder: DevicePreview.appBuilder,
           title: 'Kitchen 14 - Menu',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
