@@ -5,11 +5,7 @@ plugins {
 }
 
 android {
-<<<<<<< HEAD
-    namespace = "com.tablelens.ar_menu"
-=======
     namespace = "com.example.table_lens"
->>>>>>> a9b5120 (Changed App Name)
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,11 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-<<<<<<< HEAD
-        applicationId = "com.tablelens.ar_menu"
-=======
         applicationId = "com.example.table_lens"
->>>>>>> a9b5120 (Changed App Name)
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

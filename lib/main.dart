@@ -1,38 +1,3 @@
-<<<<<<< HEAD
-import 'package:ar_menu/core/gateway/tablelens_gateway.dart';
-import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'core/gateway/fake_tablelens_gateway.dart';
-import 'core/gateway/supabase_tablelens_gateway.dart';
-import 'core/presentation/tablelens_app.dart';
-import 'core/router/url_strategy_setup.dart';
-
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  configureUrlStrategy();
-  const supabaseUrl = String.fromEnvironment(
-    'SUPABASE_URL',
-    defaultValue: '',
-  );
-  const supabaseAnonKey = String.fromEnvironment(
-    'SUPABASE_ANON_KEY',
-    defaultValue: '',
-  );
-  // If credentials are provided, connect to Supabase; otherwise fall back to Fake Gateway
-  final gateway = (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty)
-      ? await _createSupabaseGateway(supabaseUrl, supabaseAnonKey)
-      : FakeTableLensGateway();
-  runApp(TableLensApp(gateway: gateway));
-}
-
-Future<TableLensGateway> _createSupabaseGateway(
-    String url, String anonKey) async {
-  await Supabase.initialize(
-    url: url,
-    publishableKey: anonKey,
-  );
-  return SupabaseTableLensGateway(client: Supabase.instance.client);
-=======
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -97,49 +62,48 @@ class TableLensApp extends StatelessWidget {
         RepositoryProvider<OrderRepository>.value(value: effectiveOrderRepo),
       ],
       child: MultiBlocProvider(
-      providers: [
-        BlocProvider<TableSessionCubit>(
-          create: (_) => TableSessionCubit()..initializeFromUrl(initialTable),
-        ),
-        BlocProvider<MenuCubit>(
-          create: (ctx) => MenuCubit(ctx.read<MenuRepository>()),
-        ),
-        BlocProvider<CartCubit>(
-          create: (ctx) {
-            final cubit = CartCubit(ctx.read<CartRepository>());
-            if (initialTable != null && initialTable.isNotEmpty) {
-              cubit.bindTable(initialTable);
-            }
-            return cubit;
-          },
-        ),
-        BlocProvider<OrderCubit>(
-          create: (ctx) {
-            final cubit = OrderCubit(ctx.read<OrderRepository>());
-            if (initialTable != null && initialTable.isNotEmpty) {
-              cubit.loadOrderHistory(initialTable);
-            }
-            return cubit;
-          },
-        ),
-      ],
-      child: MaterialApp(
-        title: 'Kitchen 14 - Menu',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: AppColors.primary,
-            primary: AppColors.primary,
-            surface: AppColors.surface,
+        providers: [
+          BlocProvider<TableSessionCubit>(
+            create: (_) => TableSessionCubit()..initializeFromUrl(initialTable),
           ),
-          scaffoldBackgroundColor: AppColors.background,
-          fontFamily: 'Roboto',
+          BlocProvider<MenuCubit>(
+            create: (ctx) => MenuCubit(ctx.read<MenuRepository>()),
+          ),
+          BlocProvider<CartCubit>(
+            create: (ctx) {
+              final cubit = CartCubit(ctx.read<CartRepository>());
+              if (initialTable != null && initialTable.isNotEmpty) {
+                cubit.bindTable(initialTable);
+              }
+              return cubit;
+            },
+          ),
+          BlocProvider<OrderCubit>(
+            create: (ctx) {
+              final cubit = OrderCubit(ctx.read<OrderRepository>());
+              if (initialTable != null && initialTable.isNotEmpty) {
+                cubit.loadOrderHistory(initialTable);
+              }
+              return cubit;
+            },
+          ),
+        ],
+        child: MaterialApp(
+          title: 'Kitchen 14 - Menu',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            useMaterial3: true,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: AppColors.primary,
+              primary: AppColors.primary,
+              surface: AppColors.surface,
+            ),
+            scaffoldBackgroundColor: AppColors.background,
+            fontFamily: 'Roboto',
+          ),
+          home: const MenuPage(),
         ),
-        home: const MenuPage(),
       ),
-    ),
-  );
-}
->>>>>>> a9b5120 (Changed App Name)
+    );
+  }
 }
