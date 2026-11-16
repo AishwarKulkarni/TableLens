@@ -7,6 +7,7 @@ import 'application/favorites_cubit.dart';
 import 'application/menu_cubit.dart';
 import 'application/order_cubit.dart';
 import 'application/table_session_cubit.dart';
+import 'core/config/app_config.dart';
 import 'core/routing/tenant_url_resolver.dart';
 import 'core/url_strategy.dart';
 import 'data/repositories/local_storage_cart_repository.dart';
@@ -102,7 +103,10 @@ class TableLensApp extends StatelessWidget {
             create: (ctx) {
               final cubit = OrderCubit(ctx.read<OrderRepository>());
               if (initialTable != null && initialTable.isNotEmpty) {
-                cubit.loadOrderHistory(initialTable);
+                cubit.bindSession(
+                  tableNumber: initialTable,
+                  tenantId: initialTenant ?? AppConfig.defaultTenantId,
+                );
               }
               return cubit;
             },

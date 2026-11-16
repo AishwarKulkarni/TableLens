@@ -74,7 +74,7 @@ class MockOrderRepository implements OrderRepository {
   }
 
   @override
-  Stream<List<TableOrder>>? watchOrders({
+  Stream<List<TableOrder>> watchOrders({
     required String tableNumber,
     String? tenantId,
   }) {

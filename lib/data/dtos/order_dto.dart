@@ -28,6 +28,30 @@ class OrderDto extends Equatable {
     this.items = const [],
   });
 
+  OrderDto copyWith({
+    String? id,
+    String? tenantId,
+    String? tableNumber,
+    String? guestUid,
+    String? status,
+    double? totalAmount,
+    int? roundNumber,
+    DateTime? createdAt,
+    List<OrderItemDto>? items,
+  }) {
+    return OrderDto(
+      id: id ?? this.id,
+      tenantId: tenantId ?? this.tenantId,
+      tableNumber: tableNumber ?? this.tableNumber,
+      guestUid: guestUid ?? this.guestUid,
+      status: status ?? this.status,
+      totalAmount: totalAmount ?? this.totalAmount,
+      roundNumber: roundNumber ?? this.roundNumber,
+      createdAt: createdAt ?? this.createdAt,
+      items: items ?? this.items,
+    );
+  }
+
   factory OrderDto.fromJson(Map<String, dynamic> json) {
     final rawItems = (json['order_items'] ?? json['items']) as List<dynamic>?;
     return OrderDto(

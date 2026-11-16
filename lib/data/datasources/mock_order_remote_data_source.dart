@@ -8,8 +8,16 @@ class MockOrderRemoteDataSource implements OrderRemoteDataSource {
   final List<ServiceRequestDto> _serviceRequests = [];
   final Map<String, StreamController<List<OrderDto>>> _orderControllers = {};
   final Duration latency;
+  final Duration preparationDelay;
+  final Duration servedDelay;
+  final Set<Timer> _activeTimers = {};
+  bool _isDisposed = false;
 
-  MockOrderRemoteDataSource({this.latency = const Duration(milliseconds: 100)});
+  MockOrderRemoteDataSource({
+    this.latency = const Duration(milliseconds: 100),
+    this.preparationDelay = const Duration(seconds: 5),
+    this.servedDelay = const Duration(seconds: 10),
+  });
 
   String _key(String tenantId, String tableNumber) => '$tenantId::$tableNumber';
 
@@ -51,7 +59,42 @@ class MockOrderRemoteDataSource implements OrderRemoteDataSource {
     final controller = _getOrCreateController(key);
     controller.add(List.unmodifiable(currentOrders));
 
+    _scheduleProgression(key, orderId);
+
     return order;
+  }
+
+  void _scheduleProgression(String key, String orderId) {
+    if (_isDisposed) return;
+
+    Timer? prepTimer;
+    Timer? servedTimer;
+    prepTimer = Timer(preparationDelay, () {
+      if (prepTimer != null) _activeTimers.remove(prepTimer);
+      if (_isDisposed) return;
+      _updateOrderStatus(key, orderId, 'inPreparation');
+
+      servedTimer = Timer(servedDelay, () {
+        if (servedTimer != null) _activeTimers.remove(servedTimer);
+        if (_isDisposed) return;
+        _updateOrderStatus(key, orderId, 'served');
+      });
+      if (servedTimer != null) _activeTimers.add(servedTimer!);
+    });
+    if (prepTimer != null) _activeTimers.add(prepTimer);
+  }
+
+  void _updateOrderStatus(String key, String orderId, String newStatus) {
+    final currentOrders = _ordersByTenantTable[key];
+    if (currentOrders == null) return;
+    final index = currentOrders.indexWhere((o) => o.id == orderId);
+    if (index == -1) return;
+
+    currentOrders[index] = currentOrders[index].copyWith(status: newStatus);
+    final controller = _orderControllers[key];
+    if (controller != null && !controller.isClosed) {
+      controller.add(List.unmodifiable(currentOrders));
+    }
   }
 
   @override
@@ -98,6 +141,11 @@ class MockOrderRemoteDataSource implements OrderRemoteDataSource {
   }
 
   void dispose() {
+    _isDisposed = true;
+    for (final timer in _activeTimers) {
+      timer.cancel();
+    }
+    _activeTimers.clear();
     for (final controller in _orderControllers.values) {
       controller.close();
     }

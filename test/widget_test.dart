@@ -15,6 +15,7 @@ void main() {
   Widget buildTestableApp({
     Uri? initialUri,
     TableSessionCubit? sessionCubit,
+    MockOrderRemoteDataSource? orderDataSource,
   }) {
     return TableLensApp(
       initialUri: initialUri,
@@ -23,7 +24,12 @@ void main() {
         remoteDataSource: MockMenuRemoteDataSource(latency: Duration.zero),
       ),
       orderRepository: MockOrderRepository(
-        remoteDataSource: MockOrderRemoteDataSource(latency: Duration.zero),
+        remoteDataSource: orderDataSource ??
+            MockOrderRemoteDataSource(
+              latency: Duration.zero,
+              preparationDelay: Duration.zero,
+              servedDelay: Duration.zero,
+            ),
       ),
     );
   }
@@ -78,5 +84,59 @@ void main() {
     expect(find.text('Ramen'), findsOneWidget);
     expect(find.textContaining('USD 16.50'), findsAtLeast(1));
     expect(find.text('Kitchen 14'), findsNothing);
+  });
+
+  testWidgets(
+      'Submitting cart assembles TableOrder, clears cart, and shows summary modal with reactive status progression',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final dataSource = MockOrderRemoteDataSource(
+      latency: Duration.zero,
+      preparationDelay: const Duration(milliseconds: 500),
+      servedDelay: const Duration(milliseconds: 500),
+    );
+    addTearDown(dataSource.dispose);
+
+    final uri = Uri.parse('https://tablelens.app/?tenant=kitchen-14&table=14');
+    await tester.pumpWidget(buildTestableApp(
+      initialUri: uri,
+      orderDataSource: dataSource,
+    ));
+    await tester.pumpAndSettle();
+
+    final addButtons = find.byIcon(Icons.add);
+    expect(addButtons, findsAtLeast(1));
+    await tester.tap(addButtons.first);
+    await tester.pumpAndSettle();
+
+    final viewCartAction = find.text('View Cart');
+    expect(viewCartAction, findsOneWidget);
+    await tester.tap(viewCartAction);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Send Order to Kitchen'), findsOneWidget);
+
+    await tester.tap(find.text('Send Order to Kitchen'));
+    // Allow sheet animation to finish
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+
+    // 1. Initial status: Dispatched
+    expect(find.text('Order Dispatched!'), findsOneWidget);
+    expect(find.text('Round 1 Items'), findsOneWidget);
+    expect(find.text('Dispatched'), findsOneWidget);
+
+    // 2. Progression to In Preparation (after 500ms)
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('In Preparation'), findsWidgets);
+
+    // 3. Progression to Served (after another 500ms)
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Order Served!'), findsOneWidget);
+    expect(find.text('Served'), findsOneWidget);
   });
 }

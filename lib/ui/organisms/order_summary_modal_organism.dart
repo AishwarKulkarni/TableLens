@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../domain/entities/table_order.dart';
 import '../atoms/app_colors.dart';
+import '../atoms/order_status_badge_atom.dart';
 import '../atoms/price_tag_atom.dart';
 
 class OrderSummaryModalOrganism extends StatelessWidget {
@@ -15,8 +16,65 @@ class OrderSummaryModalOrganism extends StatelessWidget {
     required this.onOrderMore,
   });
 
+  IconData _headerIcon(OrderStatus status) {
+    switch (status) {
+      case OrderStatus.dispatched:
+        return Icons.send_rounded;
+      case OrderStatus.inPreparation:
+        return Icons.kitchen;
+      case OrderStatus.served:
+        return Icons.check_circle_rounded;
+    }
+  }
+
+  Color _headerIconColor(OrderStatus status) {
+    switch (status) {
+      case OrderStatus.dispatched:
+        return const Color(0xFF1976D2);
+      case OrderStatus.inPreparation:
+        return AppColors.warning;
+      case OrderStatus.served:
+        return AppColors.success;
+    }
+  }
+
+  Color _headerBgColor(OrderStatus status) {
+    switch (status) {
+      case OrderStatus.dispatched:
+        return const Color(0xFFE3F2FD);
+      case OrderStatus.inPreparation:
+        return const Color(0xFFFFF3E0);
+      case OrderStatus.served:
+        return const Color(0xFFE8F5E9);
+    }
+  }
+
+  String _headerTitle(OrderStatus status) {
+    switch (status) {
+      case OrderStatus.dispatched:
+        return 'Order Dispatched!';
+      case OrderStatus.inPreparation:
+        return 'In Preparation';
+      case OrderStatus.served:
+        return 'Order Served!';
+    }
+  }
+
+  String _headerDescription(OrderStatus status, String tableNumber) {
+    switch (status) {
+      case OrderStatus.dispatched:
+        return 'Your order for Table $tableNumber has been received by the kitchen.';
+      case OrderStatus.inPreparation:
+        return 'The kitchen is preparing your order for Table $tableNumber.';
+      case OrderStatus.served:
+        return 'Your order for Table $tableNumber has been served. Enjoy your meal!';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final status = latestOrder.status;
+
     return Container(
       constraints: const BoxConstraints(maxHeight: 650),
       decoration: const BoxDecoration(
@@ -43,21 +101,21 @@ class OrderSummaryModalOrganism extends StatelessWidget {
               child: Container(
                 width: 68,
                 height: 68,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE8F5E9),
+                decoration: BoxDecoration(
+                  color: _headerBgColor(status),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.check_circle_rounded,
-                  color: AppColors.success,
-                  size: 42,
+                child: Icon(
+                  _headerIcon(status),
+                  color: _headerIconColor(status),
+                  size: 40,
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Order Dispatched!',
-              style: TextStyle(
+            Text(
+              _headerTitle(status),
+              style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
@@ -66,7 +124,7 @@ class OrderSummaryModalOrganism extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Your order for Table ${latestOrder.tableNumber} has been received by the kitchen and is being prepared.',
+              _headerDescription(status, latestOrder.tableNumber),
               style: const TextStyle(
                 fontSize: 14,
                 color: AppColors.textSecondary,
@@ -96,27 +154,7 @@ class OrderSummaryModalOrganism extends StatelessWidget {
                           color: AppColors.textPrimary,
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppColors.success.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.kitchen, size: 12, color: AppColors.success),
-                            SizedBox(width: 4),
-                            Text(
-                              'In Kitchen',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.success,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      OrderStatusBadgeAtom(status: latestOrder.status),
                     ],
                   ),
                   const Divider(height: 20, color: AppColors.border),
@@ -188,11 +226,23 @@ class OrderSummaryModalOrganism extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Round ${pastOrder.roundNumber} (${pastOrder.items.length} items)',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Round ${pastOrder.roundNumber} (${pastOrder.items.length} items)',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                OrderStatusBadgeAtom(
+                                  status: pastOrder.status,
+                                  compact: true,
+                                ),
+                              ],
                             ),
                           ),
                           PriceTagAtom(price: pastOrder.totalAmount),

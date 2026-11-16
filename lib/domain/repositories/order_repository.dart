@@ -21,7 +21,7 @@ abstract class OrderRepository {
     String? tenantId,
   });
 
-  Stream<List<TableOrder>>? watchOrders({
+  Stream<List<TableOrder>> watchOrders({
     required String tableNumber,
     String? tenantId,
   });

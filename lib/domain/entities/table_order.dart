@@ -22,6 +22,26 @@ class TableOrder extends Equatable {
     this.roundNumber = 1,
   });
 
+  TableOrder copyWith({
+    String? id,
+    String? tableNumber,
+    List<CartItem>? items,
+    double? totalAmount,
+    DateTime? timestamp,
+    OrderStatus? status,
+    int? roundNumber,
+  }) {
+    return TableOrder(
+      id: id ?? this.id,
+      tableNumber: tableNumber ?? this.tableNumber,
+      items: items ?? this.items,
+      totalAmount: totalAmount ?? this.totalAmount,
+      timestamp: timestamp ?? this.timestamp,
+      status: status ?? this.status,
+      roundNumber: roundNumber ?? this.roundNumber,
+    );
+  }
+
   @override
   List<Object?> get props => [
         id,

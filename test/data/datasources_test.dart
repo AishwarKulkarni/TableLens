@@ -139,6 +139,49 @@ void main() {
       expect(request.type, 'requestCheck');
       expect(request.status, 'pending');
     });
+
+    test('simulates asynchronous status transitions (dispatched -> inPreparation -> served)', () async {
+      final fastDataSource = MockOrderRemoteDataSource(
+        latency: Duration.zero,
+        preparationDelay: const Duration(milliseconds: 20),
+        servedDelay: const Duration(milliseconds: 20),
+      );
+
+      final stream = fastDataSource.watchOrders(
+        tenantId: 'kitchen-14',
+        tableNumber: '3',
+      );
+
+      final emissions = <List<OrderDto>>[];
+      final sub = stream.listen(emissions.add);
+
+      final placed = await fastDataSource.placeOrder(
+        tenantId: 'kitchen-14',
+        tableNumber: '3',
+        items: const [
+          OrderItemDto(
+            id: 'item-1',
+            itemName: 'Burger',
+            unitPrice: 5.0,
+            quantity: 1,
+          ),
+        ],
+        totalAmount: 5.0,
+        roundNumber: 1,
+      );
+
+      expect(placed.status, 'dispatched');
+
+      await Future.delayed(const Duration(milliseconds: 60));
+
+      expect(emissions.length, greaterThanOrEqualTo(3));
+      expect(emissions[0].first.status, 'dispatched');
+      expect(emissions[1].first.status, 'inPreparation');
+      expect(emissions[2].first.status, 'served');
+
+      await sub.cancel();
+      fastDataSource.dispose();
+    });
   });
 
   group('Supabase Stubs', () {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/cart_item.dart';
@@ -59,22 +60,72 @@ class OrderState extends Equatable {
 
 class OrderCubit extends Cubit<OrderState> {
   final OrderRepository _orderRepository;
+  StreamSubscription<List<TableOrder>>? _ordersSubscription;
+  String? _boundTableNumber;
+  String? _boundTenantId;
 
   OrderCubit(this._orderRepository) : super(const OrderState());
 
-  Future<TableOrder?> submitOrder(String tableNumber, List<CartItem> items) async {
+  void bindSession({required String tableNumber, String? tenantId}) {
+    if (_boundTableNumber == tableNumber &&
+        _boundTenantId == tenantId &&
+        _ordersSubscription != null) {
+      return;
+    }
+
+    _ordersSubscription?.cancel();
+    _boundTableNumber = tableNumber;
+    _boundTenantId = tenantId;
+
+    loadOrderHistory(tableNumber, tenantId: tenantId);
+
+    final stream = _orderRepository.watchOrders(
+      tableNumber: tableNumber,
+      tenantId: tenantId,
+    );
+
+    _ordersSubscription = stream.listen((orders) {
+      TableOrder? updatedLatest;
+      if (state.latestOrder != null) {
+        final match =
+            orders.where((o) => o.id == state.latestOrder!.id).firstOrNull;
+        updatedLatest = match ?? (orders.isNotEmpty ? orders.last : null);
+      } else if (orders.isNotEmpty) {
+        updatedLatest = orders.last;
+      }
+
+      emit(state.copyWith(
+        orderHistory: orders,
+        latestOrder: updatedLatest,
+      ));
+    });
+  }
+
+  Future<TableOrder?> submitOrder({
+    required String tableNumber,
+    required List<CartItem> items,
+    String? tenantId,
+  }) async {
     if (items.isEmpty) return null;
 
     emit(state.copyWith(isSubmitting: true, errorMessage: null));
     try {
       final roundNumber = state.orderHistory.length + 1;
+      final effectiveTenant = tenantId ?? _boundTenantId;
       final order = await _orderRepository.placeOrder(
         tableNumber: tableNumber,
         items: items,
         roundNumber: roundNumber,
+        tenantId: effectiveTenant,
       );
 
-      final updatedHistory = List<TableOrder>.from(state.orderHistory)..add(order);
+      final updatedHistory = List<TableOrder>.from(state.orderHistory);
+      final index = updatedHistory.indexWhere((o) => o.id == order.id);
+      if (index != -1) {
+        updatedHistory[index] = order;
+      } else {
+        updatedHistory.add(order);
+      }
 
       emit(state.copyWith(
         isSubmitting: false,
@@ -94,35 +145,54 @@ class OrderCubit extends Cubit<OrderState> {
     }
   }
 
-  Future<void> loadOrderHistory(String tableNumber) async {
+  Future<void> loadOrderHistory(String tableNumber, {String? tenantId}) async {
     try {
-      final history = await _orderRepository.getOrderHistory(tableNumber);
-      emit(state.copyWith(orderHistory: history));
-    } catch (_) {}
-  }
-
-  Future<void> callWaiter(String tableNumber) async {
-    try {
-      final req = await _orderRepository.sendServiceRequest(
-        tableNumber: tableNumber,
-        type: ServiceRequestType.callWaiter,
+      final effectiveTenant = tenantId ?? _boundTenantId;
+      final history = await _orderRepository.getOrderHistory(
+        tableNumber,
+        tenantId: effectiveTenant,
       );
+      TableOrder? updatedLatest = state.latestOrder;
+      if (updatedLatest != null) {
+        final match =
+            history.where((o) => o.id == updatedLatest!.id).firstOrNull;
+        if (match != null) updatedLatest = match;
+      } else if (history.isNotEmpty) {
+        updatedLatest = history.last;
+      }
       emit(state.copyWith(
-        lastServiceRequest: req,
-        notificationMessage: 'Waiter notified for Table $tableNumber. Someone will be with you shortly.',
+        orderHistory: history,
+        latestOrder: updatedLatest,
       ));
     } catch (_) {}
   }
 
-  Future<void> requestCheck(String tableNumber) async {
+  Future<void> callWaiter(String tableNumber, {String? tenantId}) async {
+    try {
+      final req = await _orderRepository.sendServiceRequest(
+        tableNumber: tableNumber,
+        type: ServiceRequestType.callWaiter,
+        tenantId: tenantId ?? _boundTenantId,
+      );
+      emit(state.copyWith(
+        lastServiceRequest: req,
+        notificationMessage:
+            'Waiter notified for Table $tableNumber. Someone will be with you shortly.',
+      ));
+    } catch (_) {}
+  }
+
+  Future<void> requestCheck(String tableNumber, {String? tenantId}) async {
     try {
       final req = await _orderRepository.sendServiceRequest(
         tableNumber: tableNumber,
         type: ServiceRequestType.requestCheck,
+        tenantId: tenantId ?? _boundTenantId,
       );
       emit(state.copyWith(
         lastServiceRequest: req,
-        notificationMessage: 'Bill request sent for Table $tableNumber. Staff will bring your receipt.',
+        notificationMessage:
+            'Bill request sent for Table $tableNumber. Staff will bring your receipt.',
       ));
     } catch (_) {}
   }
@@ -137,6 +207,12 @@ class OrderCubit extends Cubit<OrderState> {
 
   void dismissNotification() {
     emit(state.copyWith(clearNotification: true));
+  }
+
+  @override
+  Future<void> close() {
+    _ordersSubscription?.cancel();
+    return super.close();
   }
 }
 

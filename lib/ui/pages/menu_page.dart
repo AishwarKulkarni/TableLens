@@ -26,8 +26,14 @@ class _MenuPageState extends State<MenuPage> {
   @override
   void initState() {
     super.initState();
-    final tenantId = context.read<TableSessionCubit>().state.tenantId;
-    context.read<MenuCubit>().loadMenu(tenantId: tenantId);
+    final sessionState = context.read<TableSessionCubit>().state;
+    context.read<MenuCubit>().loadMenu(tenantId: sessionState.tenantId);
+    if (sessionState.tableNumber.isNotEmpty) {
+      context.read<OrderCubit>().bindSession(
+            tableNumber: sessionState.tableNumber,
+            tenantId: sessionState.tenantId,
+          );
+    }
   }
 
   @override
@@ -52,9 +58,13 @@ class _MenuPageState extends State<MenuPage> {
       builder: (dialogCtx) => TablePromptDialogOrganism(
         initialTable: context.read<TableSessionCubit>().state.tableNumber,
         onConfirm: (tableNumber) {
+          final sessionState = context.read<TableSessionCubit>().state;
           context.read<TableSessionCubit>().setManualTable(tableNumber);
           context.read<CartCubit>().bindTable(tableNumber);
-          context.read<OrderCubit>().loadOrderHistory(tableNumber);
+          context.read<OrderCubit>().bindSession(
+                tableNumber: tableNumber,
+                tenantId: sessionState.tenantId,
+              );
           if (onSuccess != null) {
             onSuccess();
           }
@@ -128,8 +138,9 @@ class _MenuPageState extends State<MenuPage> {
                 final orderCubit = context.read<OrderCubit>();
                 final cartCubit = context.read<CartCubit>();
                 final order = await orderCubit.submitOrder(
-                  tableSession.tableNumber,
-                  cartState.items,
+                  tenantId: tableSession.tenantId,
+                  tableNumber: tableSession.tableNumber,
+                  items: cartState.items,
                 );
                 if (order != null && mounted) {
                   await cartCubit.clearCart();
@@ -181,9 +192,16 @@ class _MenuPageState extends State<MenuPage> {
       listeners: [
         BlocListener<TableSessionCubit, TableSessionState>(
           listenWhen: (previous, current) =>
-              previous.tenantId != current.tenantId,
+              previous.tenantId != current.tenantId ||
+              previous.tableNumber != current.tableNumber,
           listener: (context, sessionState) {
             context.read<MenuCubit>().loadMenu(tenantId: sessionState.tenantId);
+            if (sessionState.tableNumber.isNotEmpty) {
+              context.read<OrderCubit>().bindSession(
+                    tableNumber: sessionState.tableNumber,
+                    tenantId: sessionState.tenantId,
+                  );
+            }
           },
         ),
         BlocListener<OrderCubit, OrderState>(
