@@ -9,6 +9,7 @@ enum MenuStatus { initial, loading, loaded, error }
 
 class MenuState extends Equatable {
   final MenuStatus status;
+  final String? tenantId;
   final RestaurantProfile? restaurant;
   final List<MenuCategory> categories;
   final List<MenuItem> allItems;
@@ -18,6 +19,7 @@ class MenuState extends Equatable {
 
   const MenuState({
     this.status = MenuStatus.initial,
+    this.tenantId,
     this.restaurant,
     this.categories = const [],
     this.allItems = const [],
@@ -44,6 +46,7 @@ class MenuState extends Equatable {
 
   MenuState copyWith({
     MenuStatus? status,
+    String? tenantId,
     RestaurantProfile? restaurant,
     List<MenuCategory>? categories,
     List<MenuItem>? allItems,
@@ -54,6 +57,7 @@ class MenuState extends Equatable {
   }) {
     return MenuState(
       status: status ?? this.status,
+      tenantId: tenantId ?? this.tenantId,
       restaurant: restaurant ?? this.restaurant,
       categories: categories ?? this.categories,
       allItems: allItems ?? this.allItems,
@@ -68,6 +72,7 @@ class MenuState extends Equatable {
   @override
   List<Object?> get props => [
         status,
+        tenantId,
         restaurant,
         categories,
         allItems,
@@ -82,18 +87,22 @@ class MenuCubit extends Cubit<MenuState> {
 
   MenuCubit(this._menuRepository) : super(const MenuState());
 
-  Future<void> loadMenu() async {
+  Future<void> loadMenu({String? tenantId}) async {
     emit(state.copyWith(status: MenuStatus.loading));
     try {
-      final restaurant = await _menuRepository.getRestaurantProfile();
-      final categories = await _menuRepository.getCategories();
-      final items = await _menuRepository.getMenuItems();
+      final restaurant =
+          await _menuRepository.getRestaurantProfile(tenantId: tenantId);
+      final categories =
+          await _menuRepository.getCategories(tenantId: tenantId);
+      final items =
+          await _menuRepository.getMenuItems(tenantId: tenantId);
 
-      // Default selected category is the first category if available
-      final defaultCategory = categories.isNotEmpty ? categories.first.id : null;
+      final defaultCategory =
+          categories.isNotEmpty ? categories.first.id : null;
 
       emit(state.copyWith(
         status: MenuStatus.loaded,
+        tenantId: tenantId ?? restaurant.id,
         restaurant: restaurant,
         categories: categories,
         allItems: items,
@@ -108,7 +117,7 @@ class MenuCubit extends Cubit<MenuState> {
   }
 
   void selectCategory(String? categoryId) {
-    if (state.selectedCategoryId == categoryId) {
+    if (categoryId == null || state.selectedCategoryId == categoryId) {
       emit(state.copyWith(clearSelectedCategory: true));
     } else {
       emit(state.copyWith(selectedCategoryId: categoryId));
@@ -123,4 +132,3 @@ class MenuCubit extends Cubit<MenuState> {
     emit(state.copyWith(searchQuery: ''));
   }
 }
-

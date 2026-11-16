@@ -1,6 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../domain/entities/table_session.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../core/config/app_config.dart';
+import '../core/routing/tenant_url_resolver.dart';
+import '../domain/entities/table_session.dart';
 
 class TableSessionState extends Equatable {
   final TableSession? session;
@@ -13,6 +16,7 @@ class TableSessionState extends Equatable {
 
   bool get hasTable => session != null && session!.tableNumber.isNotEmpty;
   String get tableNumber => session?.tableNumber ?? '';
+  String get tenantId => session?.tenantId ?? AppConfig.defaultTenantId;
 
   TableSessionState copyWith({
     TableSession? session,
@@ -30,33 +34,105 @@ class TableSessionState extends Equatable {
 }
 
 class TableSessionCubit extends Cubit<TableSessionState> {
-  TableSessionCubit() : super(const TableSessionState());
+  static const String tenantStorageKey = 'tablelens_active_tenant';
+  static const String tableStorageKey = 'tablelens_active_table';
 
-  void initializeFromUrl(String? tableFromUrl) {
-    if (tableFromUrl != null && tableFromUrl.trim().isNotEmpty) {
-      final sanitized = tableFromUrl.trim();
+  final SharedPreferences? prefs;
+
+  TableSessionCubit({this.prefs}) : super(const TableSessionState());
+
+  Future<SharedPreferences> _getPrefs() async {
+    return prefs ?? await SharedPreferences.getInstance();
+  }
+
+  Future<void> initializeFromUrl({String? tenant, String? table}) async {
+    final resolvedTenant = (tenant != null && tenant.trim().isNotEmpty)
+        ? tenant.trim()
+        : AppConfig.defaultTenantId;
+    final resolvedTable = (table != null && table.trim().isNotEmpty)
+        ? table.trim()
+        : (state.session?.tableNumber ?? '');
+
+    emit(state.copyWith(
+      session: TableSession(
+        tableNumber: resolvedTable,
+        tenantId: resolvedTenant,
+        startedAt: state.session?.startedAt ?? DateTime.now(),
+        isManuallyEntered: false,
+      ),
+      isPromptOpen: false,
+    ));
+
+    final prefs = await _getPrefs();
+    await prefs.setString(tenantStorageKey, resolvedTenant);
+    if (resolvedTable.isNotEmpty) {
+      await prefs.setString(tableStorageKey, resolvedTable);
+    }
+  }
+
+  Future<void> initializeFromUri(Uri uri) async {
+    final resolved = TenantUrlResolver.resolve(uri);
+    await initializeFromUrl(
+      tenant: resolved.tenantId,
+      table: resolved.tableNumber,
+    );
+  }
+
+  Future<bool> restoreSavedSession() async {
+    final prefs = await _getPrefs();
+    final savedTenant = prefs.getString(tenantStorageKey);
+    final savedTable = prefs.getString(tableStorageKey);
+
+    final hasTenant = savedTenant != null && savedTenant.trim().isNotEmpty;
+    final hasTable = savedTable != null && savedTable.trim().isNotEmpty;
+
+    if (hasTenant || hasTable) {
+      final effectiveTenant =
+          hasTenant ? savedTenant.trim() : AppConfig.defaultTenantId;
+      final effectiveTable = hasTable ? savedTable.trim() : '';
+
       emit(state.copyWith(
         session: TableSession(
-          tableNumber: sanitized,
+          tableNumber: effectiveTable,
+          tenantId: effectiveTenant,
           startedAt: DateTime.now(),
           isManuallyEntered: false,
         ),
         isPromptOpen: false,
       ));
+      return true;
     }
+    return false;
   }
 
-  void setManualTable(String tableNumber) {
+  Future<void> setManualTable(String tableNumber, {String? tenantId}) async {
     if (tableNumber.trim().isNotEmpty) {
+      final sanitizedTable = tableNumber.trim();
+      final effectiveTenant = (tenantId != null && tenantId.trim().isNotEmpty)
+          ? tenantId.trim()
+          : (state.session?.tenantId ?? AppConfig.defaultTenantId);
+
       emit(state.copyWith(
         session: TableSession(
-          tableNumber: tableNumber.trim(),
-          startedAt: DateTime.now(),
+          tableNumber: sanitizedTable,
+          tenantId: effectiveTenant,
+          startedAt: state.session?.startedAt ?? DateTime.now(),
           isManuallyEntered: true,
         ),
         isPromptOpen: false,
       ));
+
+      final prefs = await _getPrefs();
+      await prefs.setString(tenantStorageKey, effectiveTenant);
+      await prefs.setString(tableStorageKey, sanitizedTable);
     }
+  }
+
+  Future<void> clearSession() async {
+    emit(state.copyWith(clearSession: true));
+    final prefs = await _getPrefs();
+    await prefs.remove(tenantStorageKey);
+    await prefs.remove(tableStorageKey);
   }
 
   void openTablePrompt() {
@@ -67,4 +143,3 @@ class TableSessionCubit extends Cubit<TableSessionState> {
     emit(state.copyWith(isPromptOpen: false));
   }
 }
-

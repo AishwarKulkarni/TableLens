@@ -11,6 +11,7 @@ class MenuItem extends Equatable {
   final String imageUrl;
   final List<DietaryTag> dietaryTags;
   final bool isAvailable;
+  final double? rating;
 
   const MenuItem({
     required this.id,
@@ -21,18 +22,12 @@ class MenuItem extends Equatable {
     required this.imageUrl,
     this.dietaryTags = const [],
     this.isAvailable = true,
+    this.rating,
   });
 
   @override
   List<Object?> get props => [
-        id,
-        categoryId,
-        name,
-        description,
-        price,
-        imageUrl,
-        dietaryTags,
-        isAvailable,
+        id, categoryId, name, description, price,
+        imageUrl, dietaryTags, isAvailable, rating,
       ];
 }
-

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../domain/repositories/cart_repository.dart';
 import '../fixtures/kitchen14_fixture.dart';
+import '../fixtures/sakura_bistro_fixture.dart';
 
 class LocalStorageCartRepository implements CartRepository {
   final Map<String, List<CartItem>> _memoryFallback = {};
@@ -24,7 +25,11 @@ class LocalStorageCartRepository implements CartRepository {
       for (final raw in decoded) {
         final map = raw as Map<String, dynamic>;
         final itemId = map['itemId'] as String;
-        final matchingItem = Kitchen14Fixture.menuItems.cast<dynamic>().firstWhere(
+        final allFixtureItems = [
+          ...Kitchen14Fixture.menuItems,
+          ...SakuraBistroFixture.menuItems,
+        ];
+        final matchingItem = allFixtureItems.cast<dynamic>().firstWhere(
               (item) => item.id == itemId,
               orElse: () => null,
             );

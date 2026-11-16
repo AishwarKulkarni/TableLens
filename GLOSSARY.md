@@ -16,9 +16,13 @@ _Avoid_: Section, Group, Department
 A distinct culinary dish or beverage available for ordering, featuring pricing, description, dietary badges, and optional modifiers.
 _Avoid_: Product, Food, Article
 
+**Favorite Item**:
+A guest-shortlisted Menu Item bookmarked in client state during an active Table Session.
+_Avoid_: Bookmark, Wishlist, Saved dish, Like
+
 **Cart**:
 The local collection of selected menu items, quantities, and special instructions accumulated at a table prior to placing an order.
-_Avoid_: Tray, Basket, Bag, Bucket
+_Avoid_: Tray, Basket, Bag, Bucket, Meal
 
 **Special Instruction**:
 A guest-specified preparation note or dietary remark attached to a specific menu item in the cart.
@@ -28,6 +32,10 @@ _Avoid_: Customization, Comment, Note
 A confirmed dispatch of cart items sent to the restaurant staff or kitchen display system for a specific table session.
 _Avoid_: Purchase, Transaction, Ticket, Invoice
 
+**Order Item**:
+A confirmed line entry of a Menu Item within a Table Order, capturing quantity, unit price at dispatch, and special instructions.
+_Avoid_: Line item, Dish entry, Cart item
+
 **Order Status**:
 The operational state of a Table Order reflecting its progression (e.g. Dispatched, In Preparation, Served).
 _Avoid_: State, Progress, Condition
@@ -35,6 +43,10 @@ _Avoid_: State, Progress, Condition
 **Table Order History**:
 The chronological record of all Table Orders submitted during an active Table Session.
 _Avoid_: Past orders, Receipts, Previous orders
+
+**Tenant**:
+The commercial client account in the SaaS platform that owns and operates dining locations.
+_Avoid_: Client, Customer, Vendor, Organization
 
 **Restaurant Profile**:
 The configuration entity defining a restaurant's identity, branding assets, location, and currency formatting rules.

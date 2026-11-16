@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'application/cart_cubit.dart';
+import 'application/favorites_cubit.dart';
 import 'application/menu_cubit.dart';
 import 'application/order_cubit.dart';
 import 'application/table_session_cubit.dart';
+import 'core/routing/tenant_url_resolver.dart';
 import 'core/url_strategy.dart';
 import 'data/repositories/local_storage_cart_repository.dart';
 import 'data/repositories/mock_menu_repository.dart';
@@ -30,35 +32,27 @@ class TableLensApp extends StatelessWidget {
   final MenuRepository? menuRepository;
   final CartRepository? cartRepository;
   final OrderRepository? orderRepository;
+  final Uri? initialUri;
+  final TableSessionCubit? tableSessionCubit;
 
   const TableLensApp({
     super.key,
     this.menuRepository,
     this.cartRepository,
     this.orderRepository,
+    this.initialUri,
+    this.tableSessionCubit,
   });
-
-  String? _resolveInitialTable() {
-    try {
-      final uri = Uri.base;
-      if (uri.queryParameters.containsKey('table')) {
-        return uri.queryParameters['table'];
-      }
-      final segments = uri.pathSegments;
-      final tableIdx = segments.indexOf('table');
-      if (tableIdx >= 0 && tableIdx + 1 < segments.length) {
-        return segments[tableIdx + 1];
-      }
-    } catch (_) {}
-    return null;
-  }
 
   @override
   Widget build(BuildContext context) {
     final effectiveMenuRepo = menuRepository ?? MockMenuRepository();
     final effectiveCartRepo = cartRepository ?? LocalStorageCartRepository();
     final effectiveOrderRepo = orderRepository ?? MockOrderRepository();
-    final initialTable = _resolveInitialTable();
+    final uri = initialUri ?? Uri.base;
+    final initialSession = TenantUrlResolver.resolve(uri);
+    final initialTable = initialSession.tableNumber;
+    final initialTenant = initialSession.tenantId;
 
     return MultiRepositoryProvider(
       providers: [
@@ -69,7 +63,28 @@ class TableLensApp extends StatelessWidget {
       child: MultiBlocProvider(
         providers: [
           BlocProvider<TableSessionCubit>(
-            create: (_) => TableSessionCubit()..initializeFromUrl(initialTable),
+            create: (_) {
+              if (tableSessionCubit != null) return tableSessionCubit!;
+              final cubit = TableSessionCubit();
+              if (initialTable != null ||
+                  uri.queryParameters.containsKey('tenant') ||
+                  uri.pathSegments.isNotEmpty) {
+                cubit.initializeFromUrl(
+                  tenant: initialTenant,
+                  table: initialTable,
+                );
+              } else {
+                cubit.restoreSavedSession().then((restored) {
+                  if (!restored) {
+                    cubit.initializeFromUrl(
+                      tenant: initialTenant,
+                      table: initialTable,
+                    );
+                  }
+                });
+              }
+              return cubit;
+            },
           ),
           BlocProvider<MenuCubit>(
             create: (ctx) => MenuCubit(ctx.read<MenuRepository>()),
@@ -92,12 +107,14 @@ class TableLensApp extends StatelessWidget {
               return cubit;
             },
           ),
+          BlocProvider<FavoritesCubit>(
+            create: (ctx) => FavoritesCubit(initialTable ?? '0'),
+          ),
         ],
         child: MaterialApp(
-          useInheritedMediaQuery: true,
           locale: DevicePreview.locale(context),
           builder: DevicePreview.appBuilder,
-          title: 'Kitchen 14 - Menu',
+          title: 'TableLens - Menu',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             useMaterial3: true,

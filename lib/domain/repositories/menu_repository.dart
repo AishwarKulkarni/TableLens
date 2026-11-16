@@ -3,8 +3,11 @@ import '../entities/menu_item.dart';
 import '../entities/restaurant_profile.dart';
 
 abstract class MenuRepository {
-  Future<RestaurantProfile> getRestaurantProfile();
-  Future<List<MenuCategory>> getCategories();
-  Future<List<MenuItem>> getMenuItems({String? categoryId, String? searchQuery});
+  Future<RestaurantProfile> getRestaurantProfile({String? tenantId});
+  Future<List<MenuCategory>> getCategories({String? tenantId});
+  Future<List<MenuItem>> getMenuItems({
+    String? tenantId,
+    String? categoryId,
+    String? searchQuery,
+  });
 }
-

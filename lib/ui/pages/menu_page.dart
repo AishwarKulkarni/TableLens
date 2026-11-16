@@ -26,7 +26,8 @@ class _MenuPageState extends State<MenuPage> {
   @override
   void initState() {
     super.initState();
-    context.read<MenuCubit>().loadMenu();
+    final tenantId = context.read<TableSessionCubit>().state.tenantId;
+    context.read<MenuCubit>().loadMenu(tenantId: tenantId);
   }
 
   @override
@@ -176,53 +177,67 @@ class _MenuPageState extends State<MenuPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<OrderCubit, OrderState>(
-      listener: (context, orderState) {
-        if (orderState.notificationMessage != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(orderState.notificationMessage!),
-              backgroundColor: AppColors.primary,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-          context.read<OrderCubit>().dismissNotification();
-        }
-      },
-      builder: (context, orderState) {
-        return BlocBuilder<MenuCubit, MenuState>(
-          builder: (context, menuState) {
-            if (menuState.status == MenuStatus.loading ||
-                menuState.status == MenuStatus.initial) {
-              return const Scaffold(
-                backgroundColor: AppColors.background,
-                body: Center(
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-                  ),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<TableSessionCubit, TableSessionState>(
+          listenWhen: (previous, current) =>
+              previous.tenantId != current.tenantId,
+          listener: (context, sessionState) {
+            context.read<MenuCubit>().loadMenu(tenantId: sessionState.tenantId);
+          },
+        ),
+        BlocListener<OrderCubit, OrderState>(
+          listener: (context, orderState) {
+            if (orderState.notificationMessage != null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(orderState.notificationMessage!),
+                  backgroundColor: AppColors.primary,
+                  behavior: SnackBarBehavior.floating,
                 ),
               );
+              context.read<OrderCubit>().dismissNotification();
             }
+          },
+        ),
+      ],
+      child: BlocBuilder<MenuCubit, MenuState>(
+        builder: (context, menuState) {
+          if (menuState.status == MenuStatus.loading ||
+              menuState.status == MenuStatus.initial) {
+            return const Scaffold(
+              backgroundColor: AppColors.background,
+              body: Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                ),
+              ),
+            );
+          }
 
-            if (menuState.status == MenuStatus.error) {
-              return Scaffold(
-                body: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                      const SizedBox(height: 12),
-                      Text(menuState.errorMessage ?? 'Failed to load menu'),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => context.read<MenuCubit>().loadMenu(),
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
+          if (menuState.status == MenuStatus.error) {
+            return Scaffold(
+              body: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                    const SizedBox(height: 12),
+                    Text(menuState.errorMessage ?? 'Failed to load menu'),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        final tenantId =
+                            context.read<TableSessionCubit>().state.tenantId;
+                        context.read<MenuCubit>().loadMenu(tenantId: tenantId);
+                      },
+                      child: const Text('Retry'),
+                    ),
+                  ],
                 ),
-              );
-            }
+              ),
+            );
+          }
 
             final cartState = context.watch<CartCubit>().state;
             final tableState = context.watch<TableSessionCubit>().state;
@@ -253,8 +268,7 @@ class _MenuPageState extends State<MenuPage> {
               onEditTable: () => _showTablePromptDialog(),
             );
           },
-        );
-      },
-    );
+        ),
+      );
   }
 }

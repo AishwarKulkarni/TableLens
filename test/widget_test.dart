@@ -1,12 +1,82 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:table_lens/application/table_session_cubit.dart';
+import 'package:table_lens/data/datasources/datasources.dart';
+import 'package:table_lens/data/repositories/mock_menu_repository.dart';
+import 'package:table_lens/data/repositories/mock_order_repository.dart';
 import 'package:table_lens/main.dart';
 
 void main() {
-  testWidgets('Renders Kitchen 14 menu smoke test', (WidgetTester tester) async {
-    await tester.pumpWidget(const TableLensApp());
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  Widget buildTestableApp({
+    Uri? initialUri,
+    TableSessionCubit? sessionCubit,
+  }) {
+    return TableLensApp(
+      initialUri: initialUri,
+      tableSessionCubit: sessionCubit,
+      menuRepository: MockMenuRepository(
+        remoteDataSource: MockMenuRemoteDataSource(latency: Duration.zero),
+      ),
+      orderRepository: MockOrderRepository(
+        remoteDataSource: MockOrderRemoteDataSource(latency: Duration.zero),
+      ),
+    );
+  }
+
+  testWidgets(
+      'Renders Kitchen 14 menu by default with KD currency and Kuwait branding',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(buildTestableApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Kitchen 14'), findsOneWidget);
+    expect(find.text('Kitchen 14'), findsAtLeast(1));
     expect(find.text('Salmiya, Hawali, Kuwait'), findsOneWidget);
+    expect(find.text('Recommend'), findsOneWidget);
+    expect(find.text('Pizza'), findsOneWidget);
+    expect(find.byKey(const Key('hero-image')), findsOneWidget);
+    expect(find.byKey(const Key('brand-logo')), findsOneWidget);
+    expect(find.textContaining('KD 3.500'), findsAtLeast(1));
+  });
+
+  testWidgets('Renders Sakura Bistro when launched with ?tenant=sakura-bistro',
+      (WidgetTester tester) async {
+    final uri =
+        Uri.parse('https://tablelens.app/?tenant=sakura-bistro&table=3');
+    await tester.pumpWidget(buildTestableApp(initialUri: uri));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sakura Bistro'), findsAtLeast(1));
+    expect(find.text('Downtown, Seattle, WA'), findsOneWidget);
+    expect(find.text('Ramen'), findsOneWidget);
+    expect(find.text('Sushi & Rolls'), findsOneWidget);
+    expect(find.byKey(const Key('hero-image')), findsOneWidget);
+    expect(find.byKey(const Key('brand-logo')), findsOneWidget);
+    expect(find.textContaining('USD 16.50'), findsAtLeast(1));
+  });
+
+  testWidgets(
+      'Dynamically switches tenant from Kitchen 14 to Sakura Bistro via session update',
+      (WidgetTester tester) async {
+    final sessionCubit = TableSessionCubit();
+    await tester.pumpWidget(buildTestableApp(sessionCubit: sessionCubit));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kitchen 14'), findsAtLeast(1));
+    expect(find.textContaining('KD 3.500'), findsAtLeast(1));
+
+    // Dynamic switch to sakura-bistro
+    await sessionCubit.initializeFromUrl(tenant: 'sakura-bistro', table: '5');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sakura Bistro'), findsAtLeast(1));
+    expect(find.text('Downtown, Seattle, WA'), findsOneWidget);
+    expect(find.text('Ramen'), findsOneWidget);
+    expect(find.textContaining('USD 16.50'), findsAtLeast(1));
+    expect(find.text('Kitchen 14'), findsNothing);
   });
 }

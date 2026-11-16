@@ -27,6 +27,18 @@ void main() {
       expect(menuCubit.state.allItems.isNotEmpty, true);
     });
 
+    test('loadMenu with sakura-bistro fetches Japanese bistro profile, categories, and items', () async {
+      await menuCubit.loadMenu(tenantId: 'sakura-bistro');
+
+      expect(menuCubit.state.status, MenuStatus.loaded);
+      expect(menuCubit.state.tenantId, 'sakura-bistro');
+      expect(menuCubit.state.restaurant?.name, 'Sakura Bistro');
+      expect(menuCubit.state.restaurant?.currencyCode, 'USD');
+      expect(menuCubit.state.restaurant?.currencyDecimals, 2);
+      expect(menuCubit.state.categories.any((c) => c.name == 'Ramen'), true);
+      expect(menuCubit.state.allItems.any((i) => i.name == 'Tonkotsu Ramen'), true);
+    });
+
     test('selectCategory filters items', () async {
       await menuCubit.loadMenu();
       final pizzaCategory = menuCubit.state.categories.firstWhere((c) => c.name == 'Pizza');

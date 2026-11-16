@@ -7,11 +7,22 @@ abstract class OrderRepository {
     required String tableNumber,
     required List<CartItem> items,
     required int roundNumber,
+    String? tenantId,
   });
-  Future<List<TableOrder>> getOrderHistory(String tableNumber);
+
+  Future<List<TableOrder>> getOrderHistory(
+    String tableNumber, {
+    String? tenantId,
+  });
+
   Future<ServiceRequest> sendServiceRequest({
     required String tableNumber,
     required ServiceRequestType type,
+    String? tenantId,
+  });
+
+  Stream<List<TableOrder>>? watchOrders({
+    required String tableNumber,
+    String? tenantId,
   });
 }
-
