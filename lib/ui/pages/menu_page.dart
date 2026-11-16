@@ -10,6 +10,7 @@ import '../atoms/app_colors.dart';
 import '../organisms/cart_overlay_organism.dart';
 import '../organisms/dish_detail_modal_organism.dart';
 import '../organisms/order_summary_modal_organism.dart';
+import '../organisms/service_request_modal_organism.dart';
 import '../organisms/table_prompt_dialog_organism.dart';
 import '../templates/responsive_menu_template.dart';
 
@@ -160,12 +161,16 @@ class _MenuPageState extends State<MenuPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => BlocBuilder<OrderCubit, OrderState>(
+      builder: (summaryContext) => BlocBuilder<OrderCubit, OrderState>(
         builder: (context, orderState) {
           return OrderSummaryModalOrganism(
             latestOrder: orderState.latestOrder ?? order,
             orderHistory: orderState.orderHistory,
-            onOrderMore: () => Navigator.of(context).pop(),
+            onOrderMore: () => Navigator.of(summaryContext).pop(),
+            onRequestBill: () {
+              Navigator.of(summaryContext).pop();
+              _openServiceRequestModal(initialRequestBill: true);
+            },
           );
         },
       ),
@@ -173,14 +178,33 @@ class _MenuPageState extends State<MenuPage> {
   }
 
   void _onCallWaiter() {
+    _openServiceRequestModal();
+  }
+
+  void _openServiceRequestModal({bool initialRequestBill = false}) {
     _ensureTableOrPrompt(() {
-      final tableNumber = context.read<TableSessionCubit>().state.tableNumber;
-      context.read<OrderCubit>().callWaiter(tableNumber);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Staff has been notified for Table $tableNumber'),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
+      final sessionState = context.read<TableSessionCubit>().state;
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (modalContext) => ServiceRequestModalOrganism(
+          tableNumber: sessionState.tableNumber,
+          initialRequestBill: initialRequestBill,
+          onCallWaiter: (reason) {
+            context.read<OrderCubit>().callWaiter(
+                  sessionState.tableNumber,
+                  tenantId: sessionState.tenantId,
+                  reason: reason,
+                );
+          },
+          onRequestBill: () {
+            context.read<OrderCubit>().requestCheck(
+                  sessionState.tableNumber,
+                  tenantId: sessionState.tenantId,
+                );
+          },
+          onClose: () => Navigator.of(modalContext).pop(),
         ),
       );
     });

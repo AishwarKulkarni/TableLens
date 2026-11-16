@@ -8,6 +8,7 @@ class ServiceRequestDto extends Equatable {
   final String tableNumber;
   final String? guestUid;
   final String type;
+  final String? reason;
   final String status;
   final DateTime createdAt;
 
@@ -17,6 +18,7 @@ class ServiceRequestDto extends Equatable {
     required this.tableNumber,
     this.guestUid,
     required this.type,
+    this.reason,
     this.status = 'pending',
     required this.createdAt,
   });
@@ -28,6 +30,7 @@ class ServiceRequestDto extends Equatable {
       tableNumber: json['table_number'] as String,
       guestUid: json['guest_uid'] as String?,
       type: json['type'] as String,
+      reason: json['reason'] as String?,
       status: json['status'] as String? ?? 'pending',
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
@@ -47,6 +50,7 @@ class ServiceRequestDto extends Equatable {
       tableNumber: request.tableNumber,
       guestUid: guestUid,
       type: request.type.name,
+      reason: request.reason,
       status: status,
       createdAt: request.requestedAt,
     );
@@ -58,6 +62,7 @@ class ServiceRequestDto extends Equatable {
       tableNumber: tableNumber,
       type: _parseRequestType(type),
       requestedAt: createdAt,
+      reason: reason,
     );
   }
 
@@ -71,6 +76,9 @@ class ServiceRequestDto extends Equatable {
       'status': status,
       'created_at': createdAt.toIso8601String(),
     };
+    if (reason != null) {
+      map['reason'] = reason;
+    }
     return map;
   }
 
@@ -91,6 +99,7 @@ class ServiceRequestDto extends Equatable {
         tableNumber,
         guestUid,
         type,
+        reason,
         status,
         createdAt,
       ];

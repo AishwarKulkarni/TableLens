@@ -81,7 +81,7 @@ class MockOrderRemoteDataSource implements OrderRemoteDataSource {
       });
       if (servedTimer != null) _activeTimers.add(servedTimer!);
     });
-    if (prepTimer != null) _activeTimers.add(prepTimer);
+    _activeTimers.add(prepTimer);
   }
 
   void _updateOrderStatus(String key, String orderId, String newStatus) {
@@ -124,6 +124,7 @@ class MockOrderRemoteDataSource implements OrderRemoteDataSource {
     required String tenantId,
     required String tableNumber,
     required String type,
+    String? reason,
   }) async {
     if (latency > Duration.zero) {
       await Future.delayed(latency);
@@ -133,6 +134,7 @@ class MockOrderRemoteDataSource implements OrderRemoteDataSource {
       tenantId: tenantId,
       tableNumber: tableNumber,
       type: type,
+      reason: reason,
       status: 'pending',
       createdAt: DateTime.now(),
     );

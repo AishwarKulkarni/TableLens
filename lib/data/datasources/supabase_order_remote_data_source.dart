@@ -41,6 +41,7 @@ class SupabaseOrderRemoteDataSource implements OrderRemoteDataSource {
     required String tenantId,
     required String tableNumber,
     required String type,
+    String? reason,
   }) async {
     throw UnimplementedError(
       'Live Supabase backend is not configured. Run with USE_MOCK_DATA=true.',

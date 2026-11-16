@@ -8,12 +8,14 @@ class OrderSummaryModalOrganism extends StatelessWidget {
   final TableOrder latestOrder;
   final List<TableOrder> orderHistory;
   final VoidCallback onOrderMore;
+  final VoidCallback? onRequestBill;
 
   const OrderSummaryModalOrganism({
     super.key,
     required this.latestOrder,
     required this.orderHistory,
     required this.onOrderMore,
+    this.onRequestBill,
   });
 
   IconData _headerIcon(OrderStatus status) {
@@ -271,6 +273,28 @@ class OrderSummaryModalOrganism extends StatelessWidget {
                 ),
               ),
             ),
+            if (onRequestBill != null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: onRequestBill,
+                icon: const Icon(Icons.receipt_long_rounded, size: 20),
+                label: const Text(
+                  'Request Bill / Check',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textPrimary,
+                  side: const BorderSide(color: AppColors.border),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

@@ -167,17 +167,24 @@ class OrderCubit extends Cubit<OrderState> {
     } catch (_) {}
   }
 
-  Future<void> callWaiter(String tableNumber, {String? tenantId}) async {
+  Future<void> callWaiter(
+    String tableNumber, {
+    String? tenantId,
+    String? reason,
+  }) async {
     try {
       final req = await _orderRepository.sendServiceRequest(
         tableNumber: tableNumber,
         type: ServiceRequestType.callWaiter,
         tenantId: tenantId ?? _boundTenantId,
+        reason: reason,
       );
+      final reasonSuffix =
+          (reason != null && reason.trim().isNotEmpty) ? ' ($reason)' : '';
       emit(state.copyWith(
         lastServiceRequest: req,
         notificationMessage:
-            'Waiter notified for Table $tableNumber. Someone will be with you shortly.',
+            'Waiter notified for Table $tableNumber$reasonSuffix. Someone will be with you shortly.',
       ));
     } catch (_) {}
   }

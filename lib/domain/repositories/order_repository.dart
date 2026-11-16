@@ -19,6 +19,7 @@ abstract class OrderRepository {
     required String tableNumber,
     required ServiceRequestType type,
     String? tenantId,
+    String? reason,
   });
 
   Stream<List<TableOrder>> watchOrders({

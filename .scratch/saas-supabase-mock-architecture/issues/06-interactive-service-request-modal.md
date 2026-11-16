@@ -4,10 +4,10 @@
 
 **Blocked by:** 04: Decoupled DataSource Layer & Dual Mock Tenant Fixtures
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `ServiceRequestModalOrganism` component provides clean option tiles for "Call Waiter" (quick reasons) and "Request Bill".
-- [ ] Tapping the Waiter icon in the bottom navigation bar or the bill button in the Order Summary modal opens `ServiceRequestModalOrganism`.
-- [ ] Submitting a request triggers `OrderCubit.callWaiter` or `OrderCubit.requestCheck` with the active table and tenant ID.
-- [ ] In-app notification toast/snackbar confirms receipt of the request to the guest.
-- [ ] Component and integration tests verify modal display, submission interaction, and feedback rendering.
+- [x] `ServiceRequestModalOrganism` component provides clean option tiles for "Call Waiter" (quick reasons) and "Request Bill".
+- [x] Tapping the Waiter icon in the bottom navigation bar or the bill button in the Order Summary modal opens `ServiceRequestModalOrganism`.
+- [x] Submitting a request triggers `OrderCubit.callWaiter` or `OrderCubit.requestCheck` with the active table and tenant ID.
+- [x] In-app notification toast/snackbar confirms receipt of the request to the guest.
+- [x] Component and integration tests verify modal display, submission interaction, and feedback rendering.

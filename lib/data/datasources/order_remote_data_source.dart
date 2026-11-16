@@ -24,5 +24,6 @@ abstract class OrderRemoteDataSource {
     required String tenantId,
     required String tableNumber,
     required String type,
+    String? reason,
   });
 }

@@ -141,5 +141,26 @@ void main() {
       expect(find.text('Order Served!'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle_rounded), findsWidgets);
     });
+
+    testWidgets('renders Request Bill button and triggers onRequestBill callback', (tester) async {
+      var requestBillTapped = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: OrderSummaryModalOrganism(
+              latestOrder: round2Order,
+              orderHistory: [round2Order],
+              onOrderMore: () {},
+              onRequestBill: () => requestBillTapped = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Request Bill / Check'), findsOneWidget);
+      await tester.tap(find.text('Request Bill / Check'));
+      expect(requestBillTapped, true);
+    });
   });
 }

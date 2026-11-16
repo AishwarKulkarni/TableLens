@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:table_lens/application/order_cubit.dart';
 import 'package:table_lens/data/datasources/datasources.dart';
@@ -151,6 +150,16 @@ void main() {
       expect(cubit.state.lastServiceRequest!.tableNumber, '9');
       expect(cubit.state.lastServiceRequest!.type, ServiceRequestType.callWaiter);
       expect(cubit.state.notificationMessage, contains('Waiter notified'));
+    });
+
+    test('callWaiter passes reason and includes reason in notification', () async {
+      await cubit.callWaiter('9', tenantId: 'kitchen-14', reason: 'Water Refill');
+
+      expect(cubit.state.lastServiceRequest, isNotNull);
+      expect(cubit.state.lastServiceRequest!.tableNumber, '9');
+      expect(cubit.state.lastServiceRequest!.type, ServiceRequestType.callWaiter);
+      expect(cubit.state.lastServiceRequest!.reason, 'Water Refill');
+      expect(cubit.state.notificationMessage, contains('Water Refill'));
     });
 
     test('requestCheck dispatches service request and sets notification', () async {

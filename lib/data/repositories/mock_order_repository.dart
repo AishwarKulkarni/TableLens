@@ -61,6 +61,7 @@ class MockOrderRepository implements OrderRepository {
     required String tableNumber,
     required ServiceRequestType type,
     String? tenantId,
+    String? reason,
   }) async {
     final effectiveTenant = (tenantId != null && tenantId.isNotEmpty)
         ? tenantId
@@ -69,6 +70,7 @@ class MockOrderRepository implements OrderRepository {
       tenantId: effectiveTenant,
       tableNumber: tableNumber,
       type: type.name,
+      reason: reason,
     );
     return dto.toDomain();
   }

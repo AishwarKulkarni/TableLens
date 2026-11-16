@@ -139,4 +139,129 @@ void main() {
     expect(find.text('Order Served!'), findsOneWidget);
     expect(find.text('Served'), findsOneWidget);
   });
+
+  testWidgets(
+      'Tapping Waiter icon in mobile bottom nav opens ServiceRequestModalOrganism and submits request with feedback',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final dataSource = MockOrderRemoteDataSource(
+      latency: Duration.zero,
+      preparationDelay: Duration.zero,
+      servedDelay: Duration.zero,
+    );
+    addTearDown(dataSource.dispose);
+
+    final uri = Uri.parse('https://tablelens.app/?tenant=kitchen-14&table=14');
+    await tester.pumpWidget(buildTestableApp(
+      initialUri: uri,
+      orderDataSource: dataSource,
+    ));
+    await tester.pumpAndSettle();
+
+    // Bottom nav waiter icon
+    final waiterNavButton = find.byIcon(Icons.notifications_none_rounded);
+    expect(waiterNavButton, findsOneWidget);
+    await tester.tap(waiterNavButton);
+    await tester.pumpAndSettle();
+
+    // Verify modal is open
+    expect(find.text('Service Request'), findsOneWidget);
+    expect(find.text('Table 14'), findsWidgets);
+    expect(find.text('Water Refill'), findsOneWidget);
+
+    // Select Water Refill
+    await tester.tap(find.text('Water Refill'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Call Waiter for Water Refill'), findsOneWidget);
+
+    // Submit Call Waiter
+    await tester.tap(find.text('Call Waiter for Water Refill'));
+    await tester.pump();
+
+    // Verify visual feedback within modal
+    expect(find.text('Request Sent!'), findsOneWidget);
+    expect(
+      find.textContaining('Waiter notified for Table 14 (Water Refill)'),
+      findsWidgets,
+    );
+
+    // Verify snackbar confirmed receipt
+    expect(
+      find.textContaining('Waiter notified for Table 14 (Water Refill)'),
+      findsWidgets,
+    );
+
+    await tester.pump(const Duration(milliseconds: 1500));
+  });
+
+  testWidgets(
+      'Tapping Request Bill in OrderSummaryModalOrganism opens ServiceRequestModalOrganism and submits check request',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final dataSource = MockOrderRemoteDataSource(
+      latency: Duration.zero,
+      preparationDelay: Duration.zero,
+      servedDelay: Duration.zero,
+    );
+    addTearDown(dataSource.dispose);
+
+    final uri = Uri.parse('https://tablelens.app/?tenant=kitchen-14&table=14');
+    await tester.pumpWidget(buildTestableApp(
+      initialUri: uri,
+      orderDataSource: dataSource,
+    ));
+    await tester.pumpAndSettle();
+
+    // Add item and open cart
+    final addButtons = find.byIcon(Icons.add);
+    await tester.tap(addButtons.first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('View Cart'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Send Order to Kitchen'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+
+    // Summary modal is open, verify Request Bill button is present
+    final requestBillButton = find.text('Request Bill / Check');
+    expect(requestBillButton, findsOneWidget);
+
+    await tester.ensureVisible(requestBillButton);
+    await tester.pumpAndSettle();
+
+    await tester.tap(requestBillButton);
+    await tester.pumpAndSettle();
+
+    // ServiceRequestModalOrganism opened with Request Bill option
+    expect(find.text('Service Request'), findsOneWidget);
+    expect(find.text('Request Bill'), findsWidgets);
+    expect(
+      find.text('Staff will bring the physical check to Table 14.'),
+      findsOneWidget,
+    );
+
+    // Submit Request Bill
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Request Bill'));
+    await tester.pump();
+
+    // Verify visual feedback within modal
+    expect(find.text('Request Sent!'), findsOneWidget);
+    expect(
+      find.textContaining('Bill request sent for Table 14'),
+      findsWidgets,
+    );
+
+    await tester.pump(const Duration(milliseconds: 1500));
+  });
 }
