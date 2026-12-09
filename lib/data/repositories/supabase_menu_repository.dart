@@ -4,17 +4,14 @@ import '../../domain/entities/menu_item.dart';
 import '../../domain/entities/restaurant_profile.dart';
 import '../../domain/repositories/menu_repository.dart';
 import '../datasources/menu_remote_data_source.dart';
-import '../datasources/mock_menu_remote_data_source.dart';
 import '../datasources/supabase_menu_remote_data_source.dart';
 
-class MockMenuRepository implements MenuRepository {
+class SupabaseMenuRepository implements MenuRepository {
   final MenuRemoteDataSource _remoteDataSource;
 
-  MockMenuRepository({MenuRemoteDataSource? remoteDataSource})
-      : _remoteDataSource = remoteDataSource ??
-            (AppConfig.useMockData
-                ? MockMenuRemoteDataSource()
-                : SupabaseMenuRemoteDataSource());
+  SupabaseMenuRepository({MenuRemoteDataSource? remoteDataSource})
+      : _remoteDataSource =
+            remoteDataSource ?? SupabaseMenuRemoteDataSource();
 
   @override
   Future<RestaurantProfile> getRestaurantProfile({String? tenantId}) async {

@@ -188,23 +188,37 @@ class _MenuPageState extends State<MenuPage> {
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (modalContext) => ServiceRequestModalOrganism(
-          tableNumber: sessionState.tableNumber,
-          initialRequestBill: initialRequestBill,
-          onCallWaiter: (reason) {
-            context.read<OrderCubit>().callWaiter(
-                  sessionState.tableNumber,
-                  tenantId: sessionState.tenantId,
-                  reason: reason,
-                );
+        builder: (modalContext) => BlocBuilder<OrderCubit, OrderState>(
+          builder: (context, orderState) {
+            return ServiceRequestModalOrganism(
+              tableNumber: sessionState.tableNumber,
+              initialRequestBill: initialRequestBill,
+              activeRequests: orderState.activeServiceRequests,
+              isSubmitting: orderState.isSendingServiceRequest,
+              errorMessage: orderState.errorMessage,
+              onCallWaiter: (_) {},
+              onRequestBill: () {},
+              onCallWaiterAsync: (reason) async {
+                final req = await context.read<OrderCubit>().callWaiter(
+                      sessionState.tableNumber,
+                      tenantId: sessionState.tenantId,
+                      reason: reason,
+                    );
+                return req != null;
+              },
+              onRequestBillAsync: () async {
+                final req = await context.read<OrderCubit>().requestCheck(
+                      sessionState.tableNumber,
+                      tenantId: sessionState.tenantId,
+                    );
+                return req != null;
+              },
+              onCancelRequest: (requestId) {
+                context.read<OrderCubit>().cancelServiceRequest(requestId);
+              },
+              onClose: () => Navigator.of(modalContext).pop(),
+            );
           },
-          onRequestBill: () {
-            context.read<OrderCubit>().requestCheck(
-                  sessionState.tableNumber,
-                  tenantId: sessionState.tenantId,
-                );
-          },
-          onClose: () => Navigator.of(modalContext).pop(),
         ),
       );
     });
@@ -240,6 +254,16 @@ class _MenuPageState extends State<MenuPage> {
               );
               context.read<OrderCubit>().dismissNotification();
             }
+            if (orderState.errorMessage != null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(orderState.errorMessage!),
+                  backgroundColor: const Color(0xFFC62828),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+              context.read<OrderCubit>().dismissError();
+            }
           },
         ),
       ],
@@ -259,23 +283,78 @@ class _MenuPageState extends State<MenuPage> {
 
           if (menuState.status == MenuStatus.error) {
             return Scaffold(
+              backgroundColor: AppColors.background,
               body: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                    const SizedBox(height: 12),
-                    Text(menuState.errorMessage ?? 'Failed to load menu'),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () {
-                        final tenantId =
-                            context.read<TableSessionCubit>().state.tenantId;
-                        context.read<MenuCubit>().loadMenu(tenantId: tenantId);
-                      },
-                      child: const Text('Retry'),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.cloud_off_rounded,
+                            size: 48,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(height: 14),
+                          const Text(
+                            'Unable to Load Menu',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            menuState.errorMessage ??
+                                'Please check your internet connection and try again.',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                              height: 1.4,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 20),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              final tenantId = context
+                                  .read<TableSessionCubit>()
+                                  .state
+                                  .tenantId;
+                              context
+                                  .read<MenuCubit>()
+                                  .loadMenu(tenantId: tenantId);
+                            },
+                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                            label: const Text('Retry'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             );

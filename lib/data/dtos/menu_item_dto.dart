@@ -108,6 +108,9 @@ class MenuItemDto extends Equatable {
 
   static DietaryTag? _parseDietaryTag(String tag) {
     final normalized = tag.toLowerCase().replaceAll(RegExp(r'[-_\s]'), '');
+    if (normalized == 'veg') {
+      return DietaryTag.vegetarian;
+    }
     for (final value in DietaryTag.values) {
       if (value.name.toLowerCase() == normalized) {
         return value;

@@ -5,7 +5,7 @@ Digital QR-code-driven dining menu and table ordering web application for in-res
 ## Language
 
 **Table Session**:
-The dining context bound to a specific physical table number extracted from the scanned QR code URL.
+The dining context bound to a physical table number at the active restaurant tenant. Multiple dining companions scanning the same table QR code share this session, viewing and appending to the table's active orders.
 _Avoid_: Guest session, Seat, Room
 
 **Menu Category**:
@@ -37,7 +37,7 @@ A confirmed line entry of a Menu Item within a Table Order, capturing quantity, 
 _Avoid_: Line item, Dish entry, Cart item
 
 **Order Status**:
-The operational state of a Table Order reflecting its progression (e.g. Dispatched, In Preparation, Served).
+The operational state of a Table Order reflecting its progression (Dispatched, In Preparation, Served, or Paid/Settled).
 _Avoid_: State, Progress, Condition
 
 **Table Order History**:

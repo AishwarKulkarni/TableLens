@@ -128,6 +128,8 @@ class OrderDto extends Equatable {
         return OrderStatus.inPreparation;
       case 'served':
         return OrderStatus.served;
+      case 'paid':
+        return OrderStatus.paid;
       case 'dispatched':
       default:
         return OrderStatus.dispatched;

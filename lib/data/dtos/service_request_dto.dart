@@ -42,7 +42,7 @@ class ServiceRequestDto extends Equatable {
     ServiceRequest request, {
     String tenantId = '',
     String? guestUid,
-    String status = 'pending',
+    String? status,
   }) {
     return ServiceRequestDto(
       id: request.id,
@@ -51,7 +51,7 @@ class ServiceRequestDto extends Equatable {
       guestUid: guestUid,
       type: request.type.name,
       reason: request.reason,
-      status: status,
+      status: status ?? request.status.name,
       createdAt: request.requestedAt,
     );
   }
@@ -63,6 +63,7 @@ class ServiceRequestDto extends Equatable {
       type: _parseRequestType(type),
       requestedAt: createdAt,
       reason: reason,
+      status: _parseRequestStatus(status),
     );
   }
 
@@ -89,6 +90,20 @@ class ServiceRequestDto extends Equatable {
       case 'callwaiter':
       default:
         return ServiceRequestType.callWaiter;
+    }
+  }
+
+  static ServiceRequestStatus _parseRequestStatus(String status) {
+    switch (status.toLowerCase().replaceAll(RegExp(r'[-_\s]'), '')) {
+      case 'acknowledged':
+        return ServiceRequestStatus.acknowledged;
+      case 'completed':
+        return ServiceRequestStatus.completed;
+      case 'cancelled':
+        return ServiceRequestStatus.cancelled;
+      case 'pending':
+      default:
+        return ServiceRequestStatus.pending;
     }
   }
 

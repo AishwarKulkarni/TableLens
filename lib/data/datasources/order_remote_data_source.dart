@@ -26,4 +26,16 @@ abstract class OrderRemoteDataSource {
     required String type,
     String? reason,
   });
+
+  Future<List<ServiceRequestDto>> getServiceRequests({
+    required String tenantId,
+    required String tableNumber,
+  });
+
+  Stream<List<ServiceRequestDto>> watchServiceRequests({
+    required String tenantId,
+    required String tableNumber,
+  });
+
+  Future<void> cancelServiceRequest({required String requestId});
 }

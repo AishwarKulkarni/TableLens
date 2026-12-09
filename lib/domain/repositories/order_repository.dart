@@ -22,8 +22,20 @@ abstract class OrderRepository {
     String? reason,
   });
 
+  Future<List<ServiceRequest>> getServiceRequests(
+    String tableNumber, {
+    String? tenantId,
+  });
+
   Stream<List<TableOrder>> watchOrders({
     required String tableNumber,
     String? tenantId,
   });
+
+  Stream<List<ServiceRequest>> watchServiceRequests({
+    required String tableNumber,
+    String? tenantId,
+  });
+
+  Future<void> cancelServiceRequest({required String requestId});
 }

@@ -3,9 +3,10 @@ import 'package:table_lens/core/config/app_config.dart';
 
 void main() {
   group('AppConfig Tests', () {
-    test('provides sensible defaults for mock execution', () {
-      expect(AppConfig.useMockData, isTrue);
-      expect(AppConfig.defaultTenantId, equals('kitchen-14'));
+    test('configures saffron-spice as the single default tenant without mock flags', () {
+      expect(AppConfig.defaultTenantId, equals('saffron-spice'));
+      expect(AppConfig.supabaseUrl, isEmpty);
+      expect(AppConfig.supabaseAnonKey, isEmpty);
       expect(AppConfig.isSupabaseConfigured, isFalse);
     });
   });

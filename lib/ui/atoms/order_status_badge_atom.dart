@@ -20,6 +20,8 @@ class OrderStatusBadgeAtom extends StatelessWidget {
         return 'In Preparation';
       case OrderStatus.served:
         return 'Served';
+      case OrderStatus.paid:
+        return 'Settled';
     }
   }
 
@@ -31,6 +33,8 @@ class OrderStatusBadgeAtom extends StatelessWidget {
         return Icons.kitchen;
       case OrderStatus.served:
         return Icons.check_circle_rounded;
+      case OrderStatus.paid:
+        return Icons.receipt_long_rounded;
     }
   }
 
@@ -42,6 +46,8 @@ class OrderStatusBadgeAtom extends StatelessWidget {
         return AppColors.warning;
       case OrderStatus.served:
         return AppColors.success;
+      case OrderStatus.paid:
+        return AppColors.textSecondary;
     }
   }
 
@@ -53,6 +59,8 @@ class OrderStatusBadgeAtom extends StatelessWidget {
         return const Color(0xFFFFF3E0);
       case OrderStatus.served:
         return const Color(0xFFE8F5E9);
+      case OrderStatus.paid:
+        return const Color(0xFFF3F4F6);
     }
   }
 

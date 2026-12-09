@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../domain/repositories/cart_repository.dart';
-import '../fixtures/kitchen14_fixture.dart';
-import '../fixtures/sakura_bistro_fixture.dart';
+import '../dtos/menu_item_dto.dart';
 
 class LocalStorageCartRepository implements CartRepository {
   final Map<String, List<CartItem>> _memoryFallback = {};
@@ -24,26 +23,18 @@ class LocalStorageCartRepository implements CartRepository {
 
       for (final raw in decoded) {
         final map = raw as Map<String, dynamic>;
-        final itemId = map['itemId'] as String;
-        final allFixtureItems = [
-          ...Kitchen14Fixture.menuItems,
-          ...SakuraBistroFixture.menuItems,
-        ];
-        final matchingItem = allFixtureItems.cast<dynamic>().firstWhere(
-              (item) => item.id == itemId,
-              orElse: () => null,
-            );
+        final rawItem = map['item'] as Map<String, dynamic>?;
+        if (rawItem == null) continue;
 
-        if (matchingItem != null) {
-          items.add(
-            CartItem(
-              id: map['id'] as String,
-              item: matchingItem,
-              quantity: map['quantity'] as int,
-              specialInstructions: map['specialInstructions'] as String?,
-            ),
-          );
-        }
+        final menuItem = MenuItemDto.fromJson(rawItem).toDomain();
+        items.add(
+          CartItem(
+            id: map['id'] as String,
+            item: menuItem,
+            quantity: (map['quantity'] as num).toInt(),
+            specialInstructions: map['specialInstructions'] as String?,
+          ),
+        );
       }
 
       _memoryFallback[tableNumber] = items;
@@ -61,7 +52,7 @@ class LocalStorageCartRepository implements CartRepository {
       final data = items
           .map((ci) => {
                 'id': ci.id,
-                'itemId': ci.item.id,
+                'item': MenuItemDto.fromDomain(ci.item).toJson(),
                 'quantity': ci.quantity,
                 'specialInstructions': ci.specialInstructions,
               })
@@ -79,4 +70,3 @@ class LocalStorageCartRepository implements CartRepository {
     } catch (_) {}
   }
 }
-

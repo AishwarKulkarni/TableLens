@@ -15,6 +15,8 @@ class DietaryBadgeAtom extends StatelessWidget {
         return 'Vegan';
       case DietaryTag.vegetarian:
         return 'Vegetarian';
+      case DietaryTag.nonVeg:
+        return 'Non-Veg';
       case DietaryTag.glutenFree:
         return 'Gluten-Free';
       case DietaryTag.spicy:
@@ -29,6 +31,8 @@ class DietaryBadgeAtom extends StatelessWidget {
       case DietaryTag.vegan:
       case DietaryTag.vegetarian:
         return const Color(0xFF2E7D32);
+      case DietaryTag.nonVeg:
+        return const Color(0xFFB71C1C);
       case DietaryTag.glutenFree:
         return const Color(0xFF1976D2);
       case DietaryTag.spicy:

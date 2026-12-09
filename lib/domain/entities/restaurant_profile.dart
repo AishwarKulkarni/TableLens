@@ -16,8 +16,8 @@ class RestaurantProfile extends Equatable {
     required this.location,
     required this.logoUrl,
     required this.heroImageUrl,
-    this.currencyCode = 'KD',
-    this.currencyDecimals = 3,
+    this.currencyCode = '₹',
+    this.currencyDecimals = 0,
     this.isVerified = true,
   });
 

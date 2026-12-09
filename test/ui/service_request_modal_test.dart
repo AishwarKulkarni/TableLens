@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:table_lens/domain/entities/service_request.dart';
 import 'package:table_lens/ui/organisms/service_request_modal_organism.dart';
 
 void main() {
@@ -188,6 +189,50 @@ void main() {
       await tester.pump();
 
       expect(closed, true);
+    });
+
+    testWidgets(
+        'renders active table requests, supports cancellation, and surfaces async error state',
+        (tester) async {
+      String? cancelledId;
+      final activeReq = ServiceRequest(
+        id: 'req-42',
+        tableNumber: '5',
+        type: ServiceRequestType.callWaiter,
+        requestedAt: DateTime.now(),
+        reason: 'Water Refill',
+        status: ServiceRequestStatus.pending,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ServiceRequestModalOrganism(
+              tableNumber: '5',
+              activeRequests: [activeReq],
+              onCancelRequest: (id) => cancelledId = id,
+              onCallWaiter: (_) {},
+              onRequestBill: () {},
+              onCallWaiterAsync: (_) async => false,
+              errorMessage: 'Network unavailable',
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Active Table Requests'), findsOneWidget);
+      expect(find.text('Waiter: Water Refill'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      expect(find.text('Network unavailable'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      expect(cancelledId, 'req-42');
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Call Waiter'));
+      await tester.pump();
+      expect(find.text('Request Sent!'), findsNothing);
+      expect(find.text('Network unavailable'), findsOneWidget);
     });
   });
 }

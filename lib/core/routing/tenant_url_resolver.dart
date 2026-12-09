@@ -59,7 +59,7 @@ class TenantUrlResolver {
       }
     }
 
-    if (tenant == null || table == null) {
+    if ((tenant == null || table == null) && uri.scheme != 'file') {
       _extractFromSegments(
         uri.pathSegments,
         onTenant: (t) => tenant ??= t,

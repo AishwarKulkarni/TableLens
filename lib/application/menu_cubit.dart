@@ -54,6 +54,7 @@ class MenuState extends Equatable {
     bool clearSelectedCategory = false,
     String? searchQuery,
     String? errorMessage,
+    bool clearError = false,
   }) {
     return MenuState(
       status: status ?? this.status,
@@ -65,7 +66,7 @@ class MenuState extends Equatable {
           ? null
           : (selectedCategoryId ?? this.selectedCategoryId),
       searchQuery: searchQuery ?? this.searchQuery,
-      errorMessage: errorMessage ?? this.errorMessage,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 
@@ -88,7 +89,7 @@ class MenuCubit extends Cubit<MenuState> {
   MenuCubit(this._menuRepository) : super(const MenuState());
 
   Future<void> loadMenu({String? tenantId}) async {
-    emit(state.copyWith(status: MenuStatus.loading));
+    emit(state.copyWith(status: MenuStatus.loading, clearError: true));
     try {
       final restaurant =
           await _menuRepository.getRestaurantProfile(tenantId: tenantId);
@@ -107,6 +108,7 @@ class MenuCubit extends Cubit<MenuState> {
         categories: categories,
         allItems: items,
         selectedCategoryId: defaultCategory,
+        clearError: true,
       ));
     } catch (e) {
       emit(state.copyWith(

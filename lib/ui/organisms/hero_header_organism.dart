@@ -78,8 +78,10 @@ class HeroHeaderOrganism extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           child: Text(
                             restaurantName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.dancingScript(
-                              fontSize: 36,
+                              fontSize: 32,
                               fontWeight: FontWeight.w700,
                               color: AppColors.textPrimary,
                             ),

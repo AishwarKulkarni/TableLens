@@ -1,17 +1,30 @@
-import 'package:table_lens/application/cart_cubit.dart';
-import 'package:table_lens/data/fixtures/kitchen14_fixture.dart';
-import 'package:table_lens/data/repositories/local_storage_cart_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:table_lens/application/cart_cubit.dart';
+import 'package:table_lens/data/repositories/local_storage_cart_repository.dart';
+import 'package:table_lens/domain/entities/menu_item.dart';
 
 void main() {
   group('CartCubit', () {
     late CartCubit cartCubit;
     late LocalStorageCartRepository cartRepository;
 
+    const sampleItem = MenuItem(
+      id: 'dish-butter-chicken',
+      categoryId: 'c-special',
+      name: 'Old Delhi Butter Chicken',
+      description: 'Char-grilled tandoori chicken in makhani gravy.',
+      price: 495,
+      imageUrl: '',
+      dietaryTags: [DietaryTag.nonVeg],
+      rating: 4.9,
+    );
+
     setUp(() {
       cartRepository = LocalStorageCartRepository();
       cartCubit = CartCubit(cartRepository);
     });
+
+    tearDown(() => cartCubit.close());
 
     test('initial state is empty', () {
       expect(cartCubit.state.items, isEmpty);
@@ -20,7 +33,6 @@ void main() {
     });
 
     test('addItem increments item count and computes total price', () async {
-      final sampleItem = Kitchen14Fixture.menuItems.first;
       await cartCubit.addItem(sampleItem);
 
       expect(cartCubit.state.items.length, 1);
@@ -34,7 +46,6 @@ void main() {
     });
 
     test('updateQuantity modifies quantity and removes when 0', () async {
-      final sampleItem = Kitchen14Fixture.menuItems.first;
       await cartCubit.addItem(sampleItem);
       final cartItemId = cartCubit.state.items.first.id;
 
@@ -46,7 +57,6 @@ void main() {
     });
 
     test('clearCart empties all items', () async {
-      final sampleItem = Kitchen14Fixture.menuItems.first;
       await cartCubit.addItem(sampleItem);
       expect(cartCubit.state.items.isNotEmpty, true);
 
@@ -55,4 +65,3 @@ void main() {
     });
   });
 }
-

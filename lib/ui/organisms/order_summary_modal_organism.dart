@@ -26,6 +26,8 @@ class OrderSummaryModalOrganism extends StatelessWidget {
         return Icons.kitchen;
       case OrderStatus.served:
         return Icons.check_circle_rounded;
+      case OrderStatus.paid:
+        return Icons.receipt_long_rounded;
     }
   }
 
@@ -37,6 +39,8 @@ class OrderSummaryModalOrganism extends StatelessWidget {
         return AppColors.warning;
       case OrderStatus.served:
         return AppColors.success;
+      case OrderStatus.paid:
+        return AppColors.textSecondary;
     }
   }
 
@@ -48,6 +52,8 @@ class OrderSummaryModalOrganism extends StatelessWidget {
         return const Color(0xFFFFF3E0);
       case OrderStatus.served:
         return const Color(0xFFE8F5E9);
+      case OrderStatus.paid:
+        return const Color(0xFFF3F4F6);
     }
   }
 
@@ -59,6 +65,8 @@ class OrderSummaryModalOrganism extends StatelessWidget {
         return 'In Preparation';
       case OrderStatus.served:
         return 'Order Served!';
+      case OrderStatus.paid:
+        return 'Order Settled';
     }
   }
 
@@ -70,6 +78,8 @@ class OrderSummaryModalOrganism extends StatelessWidget {
         return 'The kitchen is preparing your order for Table $tableNumber.';
       case OrderStatus.served:
         return 'Your order for Table $tableNumber has been served. Enjoy your meal!';
+      case OrderStatus.paid:
+        return 'Your order for Table $tableNumber has been settled. Thank you for dining with us!';
     }
   }
 

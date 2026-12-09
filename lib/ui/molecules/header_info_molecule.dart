@@ -16,6 +16,7 @@ class HeaderInfoMolecule extends StatelessWidget {
       children: [
         Text(
           profile.name,
+          textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
@@ -26,15 +27,19 @@ class HeaderInfoMolecule extends StatelessWidget {
         const SizedBox(height: 4),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textSecondary),
             const SizedBox(width: 4),
-            Text(
-              profile.location,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w400,
+            Flexible(
+              child: Text(
+                profile.location,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
             ),
           ],

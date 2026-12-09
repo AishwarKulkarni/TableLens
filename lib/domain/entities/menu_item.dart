@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum DietaryTag { vegan, vegetarian, glutenFree, spicy, halal }
+enum DietaryTag { vegan, vegetarian, nonVeg, glutenFree, spicy, halal }
 
 class MenuItem extends Equatable {
   final String id;

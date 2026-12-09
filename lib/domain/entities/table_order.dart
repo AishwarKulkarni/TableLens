@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'cart_item.dart';
 
-enum OrderStatus { dispatched, inPreparation, served }
+enum OrderStatus { dispatched, inPreparation, served, paid }
 
 class TableOrder extends Equatable {
   final String id;

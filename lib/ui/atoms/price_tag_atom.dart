@@ -25,9 +25,9 @@ class PriceTagAtom extends StatelessWidget {
     } catch (_) {}
 
     final activeCurrency =
-        currencyCode ?? menuState?.restaurant?.currencyCode ?? 'KD';
+        currencyCode ?? menuState?.restaurant?.currencyCode ?? '₹';
     final activeDecimals =
-        decimals ?? menuState?.restaurant?.currencyDecimals ?? 3;
+        decimals ?? menuState?.restaurant?.currencyDecimals ?? 0;
     final formatted =
         '$activeCurrency ${price.toStringAsFixed(activeDecimals)}';
 
