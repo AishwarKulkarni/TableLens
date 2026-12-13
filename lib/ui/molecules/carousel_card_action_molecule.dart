@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import '../atoms/app_colors.dart';
-import '../atoms/favorite_button_atom.dart';
 
 class CarouselCardActionMolecule extends StatelessWidget {
   final VoidCallback onDetails;
-  final bool isFavorited;
-  final VoidCallback onFavoriteToggle;
+  final VoidCallback onAdd;
 
   const CarouselCardActionMolecule({
     super.key,
     required this.onDetails,
-    required this.isFavorited,
-    required this.onFavoriteToggle,
+    required this.onAdd,
   });
 
   @override
@@ -23,7 +22,7 @@ class CarouselCardActionMolecule extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.charcoal,
+              color: AppColors.menuInk,
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Text(
@@ -37,11 +36,15 @@ class CarouselCardActionMolecule extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        FavoriteButtonAtom(
-          isFavorited: isFavorited,
-          onTap: onFavoriteToggle,
-          size: 36,
+        const Spacer(),
+        IconButton.filled(
+          tooltip: 'Add to cart',
+          style: IconButton.styleFrom(
+            backgroundColor: AppColors.menuAccent,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: onAdd,
+          icon: const HugeIcon(icon: HugeIcons.strokeRoundedAdd01),
         ),
       ],
     );

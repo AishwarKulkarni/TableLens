@@ -1,4 +1,7 @@
 class AppConfig {
+  static const defaultFirstTable = 1;
+  static const defaultLastTable = 6;
+
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: '',

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:table_lens/application/order_cubit.dart';
 import 'package:table_lens/data/repositories/supabase_order_repository.dart';
 import 'package:table_lens/domain/entities/cart_item.dart';
+import 'package:table_lens/domain/entities/dish_modifier.dart';
 import 'package:table_lens/domain/entities/menu_item.dart';
 import 'package:table_lens/domain/entities/service_request.dart';
 import 'package:table_lens/domain/entities/table_order.dart';
@@ -217,6 +218,90 @@ void main() {
 
       cubit.dismissError();
       expect(cubit.state.errorMessage, isNull);
+    });
+
+    test('submitOrder strips noisy prefixes on server rejection and preserves orderHistory', () async {
+      final menuSource = FakeMenuRemoteDataSource(
+        unavailableItemIds: {'dish-butter-chicken'},
+      );
+      final guardedSource = FakeOrderRemoteDataSource(menuDataSource: menuSource);
+      addTearDown(guardedSource.dispose);
+      final guardedCubit = OrderCubit(
+        SupabaseOrderRepository(remoteDataSource: guardedSource),
+      );
+      addTearDown(guardedCubit.close);
+
+      final result = await guardedCubit.submitOrder(
+        tableNumber: '5',
+        items: [testItem],
+        tenantId: 'saffron-spice',
+      );
+
+      expect(result, isNull);
+      expect(guardedCubit.state.isSubmitting, false);
+      expect(guardedCubit.state.isSummaryOpen, false);
+      expect(guardedCubit.state.orderHistory, isEmpty);
+      expect(
+        guardedCubit.state.errorMessage,
+        'Dish "Old Delhi Butter Chicken" is currently unavailable.',
+      );
+    });
+
+    test('submitOrder computes authoritative server pricing with selected modifiers', () async {
+      final menuSource = FakeMenuRemoteDataSource();
+      final pricedSource = FakeOrderRemoteDataSource(menuDataSource: menuSource);
+      addTearDown(pricedSource.dispose);
+      final pricedCubit = OrderCubit(
+        SupabaseOrderRepository(remoteDataSource: pricedSource),
+      );
+      addTearDown(pricedCubit.close);
+
+      final tamperedItem = CartItem(
+        id: 'ci-mod',
+        item: const MenuItem(
+          id: 'dish-butter-chicken',
+          name: 'Tampered Name',
+          description: '',
+          price: 1,
+          categoryId: 'c-special',
+          imageUrl: '',
+        ),
+        quantity: 2,
+        selectedModifiers: const [
+          SelectedModifier(
+            groupId: 'mg-bc-spice',
+            groupName: 'Spice Level',
+            optionId: 'mo-bc-classic',
+            optionName: 'Classic',
+            priceDelta: 0,
+          ),
+          SelectedModifier(
+            groupId: 'mg-bc-portion',
+            groupName: 'Portion Size',
+            optionId: 'mo-bc-family',
+            optionName: 'Family Bowl',
+            priceDelta: 180,
+          ),
+          SelectedModifier(
+            groupId: 'mg-bc-addons',
+            groupName: 'Add-Ons',
+            optionId: 'mo-bc-gravy',
+            optionName: 'Extra Makhani Gravy',
+            priceDelta: 60,
+          ),
+        ],
+      );
+
+      final order = await pricedCubit.submitOrder(
+        tableNumber: '3',
+        items: [tamperedItem],
+        tenantId: 'saffron-spice',
+      );
+
+      expect(order, isNotNull);
+      expect(order!.totalAmount, 1470);
+      expect(order.items.first.unitPrice, 735);
+      expect(order.items.first.selectedModifiers.length, 3);
     });
   });
 }

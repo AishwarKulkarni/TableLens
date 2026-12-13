@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import '../../domain/entities/table_order.dart';
 import '../atoms/app_colors.dart';
 import '../atoms/order_status_badge_atom.dart';
@@ -9,6 +11,7 @@ class OrderSummaryModalOrganism extends StatelessWidget {
   final List<TableOrder> orderHistory;
   final VoidCallback onOrderMore;
   final VoidCallback? onRequestBill;
+  final VoidCallback? onRetrySync;
 
   const OrderSummaryModalOrganism({
     super.key,
@@ -16,18 +19,19 @@ class OrderSummaryModalOrganism extends StatelessWidget {
     required this.orderHistory,
     required this.onOrderMore,
     this.onRequestBill,
+    this.onRetrySync,
   });
 
-  IconData _headerIcon(OrderStatus status) {
+  List<List<dynamic>> _headerIcon(OrderStatus status) {
     switch (status) {
       case OrderStatus.dispatched:
-        return Icons.send_rounded;
+        return HugeIcons.strokeRoundedSent;
       case OrderStatus.inPreparation:
-        return Icons.kitchen;
+        return HugeIcons.strokeRoundedChefHat;
       case OrderStatus.served:
-        return Icons.check_circle_rounded;
+        return HugeIcons.strokeRoundedCheckmarkCircle02;
       case OrderStatus.paid:
-        return Icons.receipt_long_rounded;
+        return HugeIcons.strokeRoundedInvoice01;
     }
   }
 
@@ -90,7 +94,7 @@ class OrderSummaryModalOrganism extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(maxHeight: 650),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppColors.menuSurface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -98,17 +102,16 @@ class OrderSummaryModalOrganism extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(4),
-                ),
+            if (onRetrySync != null)
+              MaterialBanner(
+                content: const Text('Orders may be out of date.'),
+                actions: [
+                  TextButton(
+                    onPressed: onRetrySync,
+                    child: const Text('Retry'),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 20),
             Center(
               child: Container(
                 width: 68,
@@ -117,8 +120,8 @@ class OrderSummaryModalOrganism extends StatelessWidget {
                   color: _headerBgColor(status),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  _headerIcon(status),
+                child: HugeIcon(
+                  icon: _headerIcon(status),
                   color: _headerIconColor(status),
                   size: 40,
                 ),
@@ -174,17 +177,50 @@ class OrderSummaryModalOrganism extends StatelessWidget {
                     (ci) => Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Expanded(
-                            child: Text(
-                              '${ci.quantity}x ${ci.item.name}',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: AppColors.textPrimary,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${ci.quantity}x ${ci.item.name}',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                if (ci.selectedModifiers.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    ci.selectedModifiers
+                                        .map((m) => m.optionName)
+                                        .join(' • '),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                                if (ci.specialInstructions != null &&
+                                    ci.specialInstructions!
+                                        .trim()
+                                        .isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Note: "${ci.specialInstructions}"',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontStyle: FontStyle.italic,
+                                      color: AppColors.primaryDark,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
+                          const SizedBox(width: 8),
                           PriceTagAtom(price: ci.totalPrice),
                         ],
                       ),
@@ -226,7 +262,9 @@ class OrderSummaryModalOrganism extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              ...orderHistory.where((o) => o.id != latestOrder.id).map(
+              ...orderHistory
+                  .where((o) => o.id != latestOrder.id)
+                  .map(
                     (pastOrder) => Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.all(12),
@@ -267,7 +305,7 @@ class OrderSummaryModalOrganism extends StatelessWidget {
             ElevatedButton(
               onPressed: onOrderMore,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: AppColors.menuAccent,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(vertical: 14),
@@ -277,23 +315,20 @@ class OrderSummaryModalOrganism extends StatelessWidget {
               ),
               child: const Text(
                 'Order More Items',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
             if (onRequestBill != null) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: onRequestBill,
-                icon: const Icon(Icons.receipt_long_rounded, size: 20),
+                icon: const HugeIcon(
+                  icon: HugeIcons.strokeRoundedInvoice01,
+                  size: 20,
+                ),
                 label: const Text(
                   'Request Bill / Check',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.textPrimary,

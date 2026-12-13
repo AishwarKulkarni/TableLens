@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/entities/cart_item.dart';
+import '../../domain/entities/dish_modifier.dart';
 import '../../domain/repositories/cart_repository.dart';
+import '../dtos/dish_modifier_dto.dart';
 import '../dtos/menu_item_dto.dart';
 
 class LocalStorageCartRepository implements CartRepository {
@@ -27,12 +29,24 @@ class LocalStorageCartRepository implements CartRepository {
         if (rawItem == null) continue;
 
         final menuItem = MenuItemDto.fromJson(rawItem).toDomain();
+        final rawModifiers = map['selectedModifiers'] as List<dynamic>?;
+        final selectedModifiers = rawModifiers == null
+            ? const <SelectedModifier>[]
+            : rawModifiers
+                .map(
+                  (m) => SelectedModifierDto.fromJson(
+                    Map<String, dynamic>.from(m as Map),
+                  ).toDomain(),
+                )
+                .toList();
+
         items.add(
           CartItem(
             id: map['id'] as String,
             item: menuItem,
             quantity: (map['quantity'] as num).toInt(),
             specialInstructions: map['specialInstructions'] as String?,
+            selectedModifiers: selectedModifiers,
           ),
         );
       }
@@ -49,14 +63,20 @@ class LocalStorageCartRepository implements CartRepository {
     _memoryFallback[tableNumber] = List.from(items);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final data = items
-          .map((ci) => {
-                'id': ci.id,
-                'item': MenuItemDto.fromDomain(ci.item).toJson(),
-                'quantity': ci.quantity,
-                'specialInstructions': ci.specialInstructions,
-              })
-          .toList();
+      final data = items.map((ci) {
+        final map = <String, dynamic>{
+          'id': ci.id,
+          'item': MenuItemDto.fromDomain(ci.item).toJson(),
+          'quantity': ci.quantity,
+          'specialInstructions': ci.specialInstructions,
+        };
+        if (ci.selectedModifiers.isNotEmpty) {
+          map['selectedModifiers'] = ci.selectedModifiers
+              .map((m) => SelectedModifierDto.fromDomain(m).toJson())
+              .toList();
+        }
+        return map;
+      }).toList();
       await prefs.setString(_getKey(tableNumber), jsonEncode(data));
     } catch (_) {}
   }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../application/favorites_cubit.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import '../../domain/entities/menu_item.dart';
 import '../atoms/app_colors.dart';
 import '../atoms/price_tag_atom.dart';
@@ -20,6 +20,10 @@ class MenuCardCarouselOrganism extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final cardWidth = (viewportWidth.clamp(0.0, 480.0) - 60)
+        .clamp(0.0, 320.0)
+        .toDouble();
     if (items.isEmpty) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
@@ -41,18 +45,11 @@ class MenuCardCarouselOrganism extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 16),
         itemBuilder: (context, index) {
           final item = items[index];
-          return BlocBuilder<FavoritesCubit, FavoritesState>(
-            builder: (context, favState) {
-              final isFav = favState.isFavorited(item.id);
-              return _CarouselCard(
-                item: item,
-                isFavorited: isFav,
-                onDetails: () => onDetails(item),
-                onAdd: () => onAddItem(item),
-                onFavoriteToggle: () =>
-                    context.read<FavoritesCubit>().toggle(item.id),
-              );
-            },
+          return _CarouselCard(
+            item: item,
+            width: cardWidth,
+            onDetails: () => onDetails(item),
+            onAdd: () => onAddItem(item),
           );
         },
       ),
@@ -62,23 +59,21 @@ class MenuCardCarouselOrganism extends StatelessWidget {
 
 class _CarouselCard extends StatelessWidget {
   final MenuItem item;
-  final bool isFavorited;
+  final double width;
   final VoidCallback onDetails;
   final VoidCallback onAdd;
-  final VoidCallback onFavoriteToggle;
 
   const _CarouselCard({
     required this.item,
-    required this.isFavorited,
+    required this.width,
     required this.onDetails,
     required this.onAdd,
-    required this.onFavoriteToggle,
   });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 220,
+      width: width,
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
@@ -99,10 +94,10 @@ class _CarouselCard extends StatelessWidget {
                 item.imageUrl,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Container(
-                  color: AppColors.primaryLight,
-                  child: const Icon(
-                    Icons.restaurant,
-                    color: AppColors.primary,
+                  color: AppColors.menuBorder,
+                  child: const HugeIcon(
+                    icon: HugeIcons.strokeRoundedRestaurant01,
+                    color: AppColors.menuAccent,
                     size: 48,
                   ),
                 ),
@@ -112,15 +107,12 @@ class _CarouselCard extends StatelessWidget {
                 left: 0,
                 right: 0,
                 child: Container(
-                  height: 130,
+                  height: 170,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.bottomCenter,
                       end: Alignment.topCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.75),
-                        Colors.transparent,
-                      ],
+                      colors: [const Color(0xF225160F), Colors.transparent],
                     ),
                   ),
                 ),
@@ -136,11 +128,9 @@ class _CarouselCard extends StatelessWidget {
                       item.name,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 15,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        shadows: [
-                          Shadow(blurRadius: 4, color: Colors.black54),
-                        ],
+                        shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -149,9 +139,9 @@ class _CarouselCard extends StatelessWidget {
                     PriceTagAtom(
                       price: item.price,
                       style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        color: Color(0xFFFFE9D6),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -163,8 +153,7 @@ class _CarouselCard extends StatelessWidget {
                 right: 14,
                 child: CarouselCardActionMolecule(
                   onDetails: onDetails,
-                  isFavorited: isFavorited,
-                  onFavoriteToggle: onFavoriteToggle,
+                  onAdd: onAdd,
                 ),
               ),
             ],

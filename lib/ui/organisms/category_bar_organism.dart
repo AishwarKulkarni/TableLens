@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../domain/entities/menu_category.dart';
 import '../molecules/category_pill_molecule.dart';
 
@@ -27,10 +28,9 @@ class CategoryBarOrganism extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final category = categories[index];
-          final isSelected = category.id == selectedCategoryId;
           return CategoryPillMolecule(
             label: category.name,
-            isSelected: isSelected,
+            isSelected: category.id == selectedCategoryId,
             onTap: () => onSelectCategory(category.id),
           );
         },

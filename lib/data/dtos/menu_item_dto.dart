@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/menu_item.dart';
+import 'dish_modifier_dto.dart';
 
 class MenuItemDto extends Equatable {
   final String id;
@@ -13,6 +14,7 @@ class MenuItemDto extends Equatable {
   final List<String> dietaryTags;
   final double? rating;
   final bool isAvailable;
+  final List<ModifierGroupDto> modifierGroups;
   final DateTime? createdAt;
 
   const MenuItemDto({
@@ -26,10 +28,28 @@ class MenuItemDto extends Equatable {
     this.dietaryTags = const [],
     this.rating,
     this.isAvailable = true,
+    this.modifierGroups = const [],
     this.createdAt,
   });
 
   factory MenuItemDto.fromJson(Map<String, dynamic> json) {
+    final rawGroups =
+        (json['menu_item_modifier_groups'] ?? json['modifier_groups'])
+            as List<dynamic>?;
+    final parsedGroups = rawGroups != null
+        ? rawGroups
+            .map(
+              (g) => ModifierGroupDto.fromJson(
+                Map<String, dynamic>.from(g as Map),
+              ),
+            )
+            .toList()
+        : <ModifierGroupDto>[];
+    parsedGroups.sort((a, b) {
+      final orderCmp = a.sortOrder.compareTo(b.sortOrder);
+      return orderCmp != 0 ? orderCmp : a.id.compareTo(b.id);
+    });
+
     return MenuItemDto(
       id: json['id'] as String,
       tenantId: json['tenant_id'] as String? ?? '',
@@ -44,6 +64,7 @@ class MenuItemDto extends Equatable {
           const [],
       rating: (json['rating'] as num?)?.toDouble(),
       isAvailable: json['is_available'] as bool? ?? true,
+      modifierGroups: parsedGroups,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
           : null,
@@ -66,11 +87,20 @@ class MenuItemDto extends Equatable {
       dietaryTags: item.dietaryTags.map((tag) => tag.name).toList(),
       rating: item.rating,
       isAvailable: item.isAvailable,
+      modifierGroups: item.modifierGroups
+          .map((g) => ModifierGroupDto.fromDomain(g, tenantId: tenantId))
+          .toList(),
       createdAt: createdAt,
     );
   }
 
   MenuItem toDomain() {
+    final sortedGroups = modifierGroups.map((g) => g.toDomain()).toList()
+      ..sort((a, b) {
+        final orderCmp = a.sortOrder.compareTo(b.sortOrder);
+        return orderCmp != 0 ? orderCmp : a.id.compareTo(b.id);
+      });
+
     return MenuItem(
       id: id,
       categoryId: categoryId ?? '',
@@ -84,6 +114,7 @@ class MenuItemDto extends Equatable {
           .toList(),
       rating: rating,
       isAvailable: isAvailable,
+      modifierGroups: sortedGroups,
     );
   }
 
@@ -100,6 +131,9 @@ class MenuItemDto extends Equatable {
       'rating': rating,
       'is_available': isAvailable,
     };
+    if (modifierGroups.isNotEmpty) {
+      map['modifier_groups'] = modifierGroups.map((g) => g.toJson()).toList();
+    }
     if (createdAt != null) {
       map['created_at'] = createdAt!.toIso8601String();
     }
@@ -131,6 +165,7 @@ class MenuItemDto extends Equatable {
         dietaryTags,
         rating,
         isAvailable,
+        modifierGroups,
         createdAt,
       ];
 }

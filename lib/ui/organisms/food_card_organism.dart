@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import '../../domain/entities/menu_item.dart';
 import '../atoms/app_colors.dart';
 import '../atoms/circle_button_atom.dart';
@@ -20,7 +22,8 @@ class FoodCardOrganism extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.menuSurface,
+        border: Border.all(color: AppColors.menuBorder),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
@@ -60,8 +63,8 @@ class FoodCardOrganism extends StatelessWidget {
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => Container(
                         color: AppColors.primaryLight,
-                        child: const Icon(
-                          Icons.restaurant,
+                        child: const HugeIcon(
+                          icon: HugeIcons.strokeRoundedRestaurant01,
                           color: AppColors.primary,
                           size: 36,
                         ),
@@ -87,7 +90,7 @@ class FoodCardOrganism extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: AppColors.menuInk,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -97,9 +100,9 @@ class FoodCardOrganism extends StatelessWidget {
             PriceTagAtom(
               price: item.price,
               style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.menuAccent,
               ),
             ),
           ],

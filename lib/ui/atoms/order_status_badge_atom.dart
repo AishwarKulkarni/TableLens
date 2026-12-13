@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import '../../domain/entities/table_order.dart';
 import 'app_colors.dart';
 
@@ -25,16 +27,16 @@ class OrderStatusBadgeAtom extends StatelessWidget {
     }
   }
 
-  IconData get icon {
+  List<List<dynamic>> get icon {
     switch (status) {
       case OrderStatus.dispatched:
-        return Icons.send_rounded;
+        return HugeIcons.strokeRoundedSent;
       case OrderStatus.inPreparation:
-        return Icons.kitchen;
+        return HugeIcons.strokeRoundedChefHat;
       case OrderStatus.served:
-        return Icons.check_circle_rounded;
+        return HugeIcons.strokeRoundedCheckmarkCircle02;
       case OrderStatus.paid:
-        return Icons.receipt_long_rounded;
+        return HugeIcons.strokeRoundedInvoice01;
     }
   }
 
@@ -78,7 +80,7 @@ class OrderStatusBadgeAtom extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: compact ? 10 : 12, color: color),
+          HugeIcon(icon: icon, size: compact ? 10 : 12, color: color),
           const SizedBox(width: 4),
           Text(
             label,

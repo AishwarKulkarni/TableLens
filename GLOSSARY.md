@@ -9,12 +9,18 @@ The dining context bound to a physical table number at the active restaurant ten
 _Avoid_: Guest session, Seat, Room
 
 **Menu Category**:
-A logical grouping of culinary offerings (such as Fast food, Pasta, Pizza, Vegan, Desserts) displayed as horizontal filter tabs.
+A grouping of Menu Items, such as pasta, beverages, or desserts.
 _Avoid_: Section, Group, Department
 
 **Menu Item**:
 A distinct culinary dish or beverage available for ordering, featuring pricing, description, dietary badges, and optional modifiers.
 _Avoid_: Product, Food, Article
+
+**Dish Feed**:
+The guest's visual browsing view of the restaurant's Menu Items, including every Menu Item by default.
+
+**Menu Booklet**:
+The guest's view of the full restaurant menu, organized by Menu Category in the style of a printed menu.
 
 **Favorite Item**:
 A guest-shortlisted Menu Item bookmarked in client state during an active Table Session.

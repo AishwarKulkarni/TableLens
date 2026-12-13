@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import '../atoms/app_colors.dart';
 
 class SearchBarMolecule extends StatelessWidget {
@@ -27,7 +29,11 @@ class SearchBarMolecule extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         children: [
-          const Icon(Icons.search, size: 20, color: AppColors.textSecondary),
+          const HugeIcon(
+            icon: HugeIcons.strokeRoundedSearch01,
+            size: 20,
+            color: AppColors.textSecondary,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -52,11 +58,14 @@ class SearchBarMolecule extends StatelessWidget {
           if (controller.text.isNotEmpty)
             GestureDetector(
               onTap: onClear,
-              child: const Icon(Icons.close, size: 18, color: AppColors.textMuted),
+              child: const HugeIcon(
+                icon: HugeIcons.strokeRoundedCancel01,
+                size: 18,
+                color: AppColors.textMuted,
+              ),
             ),
         ],
       ),
     );
   }
 }
-

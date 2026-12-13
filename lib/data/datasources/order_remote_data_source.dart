@@ -6,7 +6,7 @@ abstract class OrderRemoteDataSource {
     required String tenantId,
     required String tableNumber,
     required List<OrderItemDto> items,
-    required double totalAmount,
+    double totalAmount = 0,
     required int roundNumber,
   });
 

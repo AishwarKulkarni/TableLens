@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
+
 import '../../domain/entities/cart_item.dart';
 import '../atoms/app_colors.dart';
+import '../atoms/dish_thumbnail_atom.dart';
 import '../atoms/price_tag_atom.dart';
 import 'quantity_stepper_molecule.dart';
 
 class CartItemRowMolecule extends StatelessWidget {
   final CartItem item;
-  final VoidCallback onIncrement;
-  final VoidCallback onDecrement;
+  final VoidCallback? onEdit;
+  final VoidCallback? onIncrement;
+  final VoidCallback? onDecrement;
 
   const CartItemRowMolecule({
     super.key,
     required this.item,
+    this.onEdit,
     required this.onIncrement,
     required this.onDecrement,
   });
@@ -23,20 +27,9 @@ class CartItemRowMolecule extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              item.item.imageUrl,
-              width: 54,
-              height: 54,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                width: 54,
-                height: 54,
-                color: AppColors.primaryLight,
-                child: const Icon(Icons.restaurant, color: AppColors.primary),
-              ),
-            ),
+          SizedBox.square(
+            dimension: 56,
+            child: DishThumbnailAtom(imageUrl: item.item.imageUrl),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -48,11 +41,23 @@ class CartItemRowMolecule extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: AppColors.menuInk,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (item.selectedModifiers.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    item.selectedModifiers.map((m) => m.optionName).join(' • '),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
                 if (item.specialInstructions != null &&
                     item.specialInstructions!.trim().isNotEmpty) ...[
                   const SizedBox(height: 2),
@@ -63,27 +68,44 @@ class CartItemRowMolecule extends StatelessWidget {
                       fontStyle: FontStyle.italic,
                       color: AppColors.primaryDark,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
-                const SizedBox(height: 4),
-                PriceTagAtom(
-                  price: item.totalPrice,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                InkWell(
+                  onTap: onEdit,
+
+                  child: Text(
+                    textAlign: TextAlign.left,
+                    item.specialInstructions?.trim().isNotEmpty == true
+                        ? 'Edit instructions'
+                        : 'Add instructions',
+
+                    style: TextStyle(color: AppColors.menuAccent, fontSize: 11),
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          QuantityStepperMolecule(
-            quantity: item.quantity,
-            onIncrement: onIncrement,
-            onDecrement: onDecrement,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              PriceTagAtom(
+                price: item.totalPrice,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.menuInk,
+                ),
+              ),
+              const SizedBox(height: 6),
+              QuantityStepperMolecule(
+                quantity: item.quantity,
+                onIncrement: onIncrement,
+                onDecrement: onDecrement,
+              ),
+            ],
           ),
         ],
       ),

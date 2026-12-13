@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import '../atoms/app_colors.dart';
 
 class QuantityStepperMolecule extends StatelessWidget {
   final int quantity;
-  final VoidCallback onIncrement;
-  final VoidCallback onDecrement;
+  final VoidCallback? onIncrement;
+  final VoidCallback? onDecrement;
 
   const QuantityStepperMolecule({
     super.key,
@@ -17,19 +19,22 @@ class QuantityStepperMolecule extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.primaryLight,
+        color: AppColors.menuCanvas,
         borderRadius: BorderRadius.circular(20),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      padding: EdgeInsets.zero,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            icon: Icon(
-              quantity == 1 ? Icons.delete_outline : Icons.remove,
-              size: 16,
-              color: AppColors.primary,
+            icon: HugeIcon(
+              icon: quantity == 1
+                  ? HugeIcons.strokeRoundedDelete02
+                  : HugeIcons.strokeRoundedMinusSign,
+              size: 12,
+              color: AppColors.menuAccent,
             ),
+            tooltip: quantity == 1 ? 'Remove item' : 'Decrease quantity',
             onPressed: onDecrement,
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
             padding: EdgeInsets.zero,
@@ -40,14 +45,19 @@ class QuantityStepperMolecule extends StatelessWidget {
             child: Text(
               '$quantity',
               style: const TextStyle(
-                fontSize: 14,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: AppColors.primaryDark,
+                color: AppColors.menuInk,
               ),
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.add, size: 16, color: AppColors.primary),
+            icon: const HugeIcon(
+              icon: HugeIcons.strokeRoundedAdd01,
+              size: 12,
+              color: AppColors.menuAccent,
+            ),
+            tooltip: 'Increase quantity',
             onPressed: onIncrement,
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
             padding: EdgeInsets.zero,
@@ -58,4 +68,3 @@ class QuantityStepperMolecule extends StatelessWidget {
     );
   }
 }
-

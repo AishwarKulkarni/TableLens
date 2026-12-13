@@ -14,4 +14,10 @@ class AppColors {
   static const border = Color(0xFFEDEDED);
   static const success = Color(0xFF2E7D32);
   static const warning = Color(0xFFF57C00);
+  static const menuCanvas = Color(0xFFF8F2EA);
+  static const menuSurface = Color(0xFFFFFBF6);
+  static const menuInk = Color(0xFF302019);
+  static const menuMuted = Color(0xFF6E5143);
+  static const menuAccent = Color(0xFF943C28);
+  static const menuBorder = Color(0xFFE8D8C9);
 }

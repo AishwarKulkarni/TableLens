@@ -14,6 +14,7 @@ class TenantDto extends Equatable {
   final bool isVerified;
   final bool isActive;
   final DateTime? createdAt;
+  final List<String> tableLabels;
 
   const TenantDto({
     required this.id,
@@ -27,6 +28,7 @@ class TenantDto extends Equatable {
     this.isVerified = true,
     this.isActive = true,
     this.createdAt,
+    this.tableLabels = const [],
   });
 
   factory TenantDto.fromJson(Map<String, dynamic> json) {
@@ -41,6 +43,12 @@ class TenantDto extends Equatable {
       currencyDecimals: (json['currency_decimals'] as num?)?.toInt() ?? 2,
       isVerified: json['is_verified'] as bool? ?? true,
       isActive: json['is_active'] as bool? ?? true,
+      tableLabels: (json['table_labels'] as List? ?? const [])
+          .whereType<String>()
+          .map((label) => label.trim())
+          .where((label) => label.isNotEmpty)
+          .toSet()
+          .toList(),
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
           : null,
@@ -64,6 +72,7 @@ class TenantDto extends Equatable {
       currencyDecimals: profile.currencyDecimals,
       isVerified: profile.isVerified,
       isActive: isActive,
+      tableLabels: profile.tableLabels,
       createdAt: createdAt,
     );
   }
@@ -78,6 +87,7 @@ class TenantDto extends Equatable {
       currencyCode: currencyCode,
       currencyDecimals: currencyDecimals,
       isVerified: isVerified,
+      tableLabels: tableLabels,
     );
   }
 
@@ -97,23 +107,25 @@ class TenantDto extends Equatable {
     if (createdAt != null) {
       map['created_at'] = createdAt!.toIso8601String();
     }
+    if (tableLabels.isNotEmpty) map['table_labels'] = tableLabels;
     return map;
   }
 
   @override
   List<Object?> get props => [
-        id,
-        slug,
-        name,
-        location,
-        logoUrl,
-        heroImageUrl,
-        currencyCode,
-        currencyDecimals,
-        isVerified,
-        isActive,
-        createdAt,
-      ];
+    id,
+    slug,
+    name,
+    location,
+    logoUrl,
+    heroImageUrl,
+    currencyCode,
+    currencyDecimals,
+    isVerified,
+    isActive,
+    createdAt,
+    tableLabels,
+  ];
 }
 
 typedef RestaurantProfileDto = TenantDto;

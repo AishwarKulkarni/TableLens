@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import 'app_colors.dart';
 
 class CircleButtonAtom extends StatelessWidget {
-  final IconData icon;
+  final List<List<dynamic>> icon;
   final VoidCallback? onTap;
   final double size;
   final double iconSize;
@@ -25,7 +27,7 @@ class CircleButtonAtom extends StatelessWidget {
 
   factory CircleButtonAtom.add({VoidCallback? onTap}) {
     return CircleButtonAtom(
-      icon: Icons.add,
+      icon: HugeIcons.strokeRoundedAdd01,
       onTap: onTap,
       size: 32,
       iconSize: 20,
@@ -37,7 +39,7 @@ class CircleButtonAtom extends StatelessWidget {
 
   factory CircleButtonAtom.info({VoidCallback? onTap}) {
     return CircleButtonAtom(
-      icon: Icons.info_outline_rounded,
+      icon: HugeIcons.strokeRoundedInformationCircle,
       onTap: onTap,
       size: 26,
       iconSize: 16,
@@ -49,7 +51,7 @@ class CircleButtonAtom extends StatelessWidget {
   }
 
   factory CircleButtonAtom.header({
-    required IconData icon,
+    required List<List<dynamic>> icon,
     VoidCallback? onTap,
     Color iconColor = Colors.white,
   }) {
@@ -77,7 +79,9 @@ class CircleButtonAtom extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: backgroundColor,
-            border: borderColor != null ? Border.all(color: borderColor!, width: 1) : null,
+            border: borderColor != null
+                ? Border.all(color: borderColor!, width: 1)
+                : null,
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.08),
@@ -87,11 +91,7 @@ class CircleButtonAtom extends StatelessWidget {
             ],
           ),
           child: Center(
-            child: Icon(
-              icon,
-              size: iconSize,
-              color: iconColor,
-            ),
+            child: HugeIcon(icon: icon, size: iconSize, color: iconColor),
           ),
         ),
       ),

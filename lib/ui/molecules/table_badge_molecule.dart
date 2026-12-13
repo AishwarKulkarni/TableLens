@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 import '../atoms/app_colors.dart';
 
@@ -22,8 +23,8 @@ class TableBadgeMolecule extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.table_restaurant_rounded,
+            const HugeIcon(
+              icon: HugeIcons.strokeRoundedTableRound,
               size: 14,
               color: AppColors.primary,
             ),
@@ -38,8 +39,8 @@ class TableBadgeMolecule extends StatelessWidget {
             ),
             if (onTap != null) ...[
               const SizedBox(width: 4),
-              const Icon(
-                Icons.edit_outlined,
+              const HugeIcon(
+                icon: HugeIcons.strokeRoundedPencilEdit02,
                 size: 12,
                 color: AppColors.primary,
               ),

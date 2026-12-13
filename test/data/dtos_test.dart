@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:table_lens/data/dtos/dtos.dart';
 import 'package:table_lens/domain/entities/cart_item.dart';
+import 'package:table_lens/domain/entities/dish_modifier.dart';
 import 'package:table_lens/domain/entities/menu_category.dart';
 import 'package:table_lens/domain/entities/menu_item.dart';
 import 'package:table_lens/domain/entities/restaurant_profile.dart';
 import 'package:table_lens/domain/entities/service_request.dart';
+import 'package:table_lens/domain/entities/staff_user.dart';
 import 'package:table_lens/domain/entities/table_order.dart';
 
 void main() {
@@ -210,6 +212,214 @@ void main() {
         DietaryTag.nonVeg,
       ]);
     });
+
+    test('omits modifier_groups in toJson when empty and preserves nested groups when present', () {
+      final withoutModifiers = MenuItemDto.fromJson(sampleJson);
+      expect(withoutModifiers.toJson().containsKey('modifier_groups'), isFalse);
+
+      final jsonWithModifiers = <String, dynamic>{
+        ...sampleJson,
+        'menu_item_modifier_groups': [
+          {
+            'id': 'mg-2',
+            'tenant_id': '11111111-1111-4111-8111-000000000001',
+            'menu_item_id': 'item-paneer-tikka',
+            'name': 'Add-Ons',
+            'selection_type': 'multiple',
+            'is_required': false,
+            'min_selections': 0,
+            'max_selections': 2,
+            'sort_order': 2,
+            'menu_item_modifier_options': [
+              {
+                'id': 'mo-b',
+                'group_id': 'mg-2',
+                'name': 'Extra Chutney',
+                'price_delta': 30,
+                'sort_order': 2,
+              },
+              {
+                'id': 'mo-a',
+                'group_id': 'mg-2',
+                'name': 'Mint Dip',
+                'price_delta': 20,
+                'sort_order': 1,
+              },
+            ],
+          },
+          {
+            'id': 'mg-1',
+            'tenant_id': '11111111-1111-4111-8111-000000000001',
+            'menu_item_id': 'item-paneer-tikka',
+            'name': 'Spice Level',
+            'selection_type': 'single',
+            'is_required': true,
+            'min_selections': 1,
+            'max_selections': 1,
+            'sort_order': 1,
+            'menu_item_modifier_options': [
+              {
+                'id': 'mo-1',
+                'group_id': 'mg-1',
+                'name': 'Classic',
+                'price_delta': 0,
+                'is_default': true,
+                'sort_order': 1,
+              },
+            ],
+          },
+        ],
+      };
+
+      final withModifiers = MenuItemDto.fromJson(jsonWithModifiers);
+      expect(withModifiers.modifierGroups.map((g) => g.id), ['mg-1', 'mg-2']);
+      expect(
+        withModifiers.modifierGroups[1].options.map((o) => o.id),
+        ['mo-a', 'mo-b'],
+      );
+
+      final serialized = withModifiers.toJson();
+      expect(serialized.containsKey('modifier_groups'), isTrue);
+      final reparsed = MenuItemDto.fromJson(serialized);
+      expect(reparsed.toDomain(), equals(withModifiers.toDomain()));
+    });
+  });
+
+  group('ModifierOptionDto, ModifierGroupDto, and SelectedModifierDto', () {
+    test('ModifierOptionDto serializes and converts bidirectionally', () {
+      final json = <String, dynamic>{
+        'id': 'mo-family',
+        'group_id': 'mg-portion',
+        'name': 'Family Bowl',
+        'price_delta': 180.0,
+        'is_default': false,
+        'is_available': true,
+        'sort_order': 2,
+        'created_at': '2026-11-14T20:00:00.000Z',
+      };
+
+      final dto = ModifierOptionDto.fromJson(json);
+      expect(dto.toJson(), equals(json));
+
+      final domain = dto.toDomain();
+      expect(
+        domain,
+        const ModifierOption(
+          id: 'mo-family',
+          groupId: 'mg-portion',
+          name: 'Family Bowl',
+          priceDelta: 180.0,
+          isDefault: false,
+          isAvailable: true,
+          sortOrder: 2,
+        ),
+      );
+
+      final roundTripped = ModifierOptionDto.fromDomain(
+        domain,
+        createdAt: DateTime.parse('2026-11-14T20:00:00.000Z'),
+      );
+      expect(roundTripped, equals(dto));
+    });
+
+    test('ModifierGroupDto accepts both menu_item_modifier_options and options keys and sorts by sortOrder', () {
+      final postgrestJson = <String, dynamic>{
+        'id': 'mg-portion',
+        'tenant_id': 't-1',
+        'menu_item_id': 'dish-1',
+        'name': 'Portion Size',
+        'selection_type': 'single',
+        'is_required': true,
+        'min_selections': 1,
+        'max_selections': 1,
+        'sort_order': 2,
+        'menu_item_modifier_options': [
+          {
+            'id': 'mo-2',
+            'group_id': 'mg-portion',
+            'name': 'Family Bowl',
+            'price_delta': 180,
+            'sort_order': 2,
+          },
+          {
+            'id': 'mo-1',
+            'group_id': 'mg-portion',
+            'name': 'Regular',
+            'price_delta': 0,
+            'is_default': true,
+            'sort_order': 1,
+          },
+        ],
+      };
+
+      final fromPostgrest = ModifierGroupDto.fromJson(postgrestJson);
+      expect(fromPostgrest.options.map((o) => o.id), ['mo-1', 'mo-2']);
+      expect(fromPostgrest.toDomain().selectionType, ModifierSelectionType.single);
+      expect(fromPostgrest.toDomain().defaultOptions.single.id, 'mo-1');
+
+      final serialized = fromPostgrest.toJson();
+      expect(serialized.containsKey('options'), isTrue);
+      final fromLocal = ModifierGroupDto.fromJson(serialized);
+      expect(fromLocal, equals(fromPostgrest));
+
+      final multipleDto = ModifierGroupDto.fromJson({
+        'id': 'mg-addons',
+        'menu_item_id': 'dish-1',
+        'name': 'Add-Ons',
+        'selection_type': 'multiple',
+        'options': [
+          {
+            'id': 'mo-z',
+            'group_id': 'mg-addons',
+            'name': 'Z',
+            'sort_order': 1,
+          },
+          {
+            'id': 'mo-a',
+            'group_id': 'mg-addons',
+            'name': 'A',
+            'sort_order': 1,
+          },
+        ],
+      });
+      expect(multipleDto.toDomain().selectionType, ModifierSelectionType.multiple);
+      expect(multipleDto.options.map((o) => o.id), ['mo-a', 'mo-z']);
+    });
+
+    test('SelectedModifierDto handles snake_case, camelCase, and domain round-trip', () {
+      final snakeJson = <String, dynamic>{
+        'group_id': 'mg-portion',
+        'group_name': 'Portion Size',
+        'option_id': 'mo-family',
+        'option_name': 'Family Bowl',
+        'price_delta': 180.0,
+      };
+      final camelJson = <String, dynamic>{
+        'groupId': 'mg-portion',
+        'groupName': 'Portion Size',
+        'optionId': 'mo-family',
+        'optionName': 'Family Bowl',
+        'priceDelta': 180,
+      };
+
+      final fromSnake = SelectedModifierDto.fromJson(snakeJson);
+      final fromCamel = SelectedModifierDto.fromJson(camelJson);
+      expect(fromSnake, equals(fromCamel));
+      expect(fromSnake.toJson(), equals(snakeJson));
+
+      final domain = fromSnake.toDomain();
+      expect(
+        domain,
+        const SelectedModifier(
+          groupId: 'mg-portion',
+          groupName: 'Portion Size',
+          optionId: 'mo-family',
+          optionName: 'Family Bowl',
+          priceDelta: 180.0,
+        ),
+      );
+      expect(SelectedModifierDto.fromDomain(domain), equals(fromSnake));
+    });
   });
 
   group('OrderItemDto and OrderDto', () {
@@ -349,6 +559,50 @@ void main() {
       });
       expect(d4.toDomain().status, OrderStatus.dispatched);
     });
+
+    test('OrderItemDto omits selected_modifiers when empty and avoids double-counting basePrice when menuItem is null', () {
+      final emptyModDto = OrderItemDto.fromJson(sampleOrderItemJson);
+      expect(emptyModDto.toJson().containsKey('selected_modifiers'), isFalse);
+
+      final itemWithModifiersJson = <String, dynamic>{
+        'id': 'oi-mod-1',
+        'order_id': 'order-105',
+        'menu_item_id': 'dish-butter-chicken',
+        'item_name': 'Old Delhi Butter Chicken',
+        'unit_price': 735.0,
+        'quantity': 2,
+        'selected_modifiers': [
+          {
+            'group_id': 'mg-portion',
+            'group_name': 'Portion Size',
+            'option_id': 'mo-family',
+            'option_name': 'Family Bowl',
+            'price_delta': 180.0,
+          },
+          {
+            'group_id': 'mg-addons',
+            'group_name': 'Add-Ons',
+            'option_id': 'mo-gravy',
+            'option_name': 'Extra Makhani Gravy',
+            'price_delta': 60.0,
+          },
+        ],
+      };
+
+      final dto = OrderItemDto.fromJson(itemWithModifiersJson);
+      expect(dto.selectedModifiers.length, 2);
+      expect(dto.toJson().containsKey('selected_modifiers'), isTrue);
+
+      final domain = dto.toDomain();
+      expect(domain.item.price, 495.0);
+      expect(domain.modifiersPriceDelta, 240.0);
+      expect(domain.unitPrice, 735.0);
+      expect(domain.totalPrice, 1470.0);
+
+      final roundTrippedDto = OrderItemDto.fromDomain(domain, orderId: 'order-105');
+      expect(roundTrippedDto.unitPrice, 735.0);
+      expect(roundTrippedDto.selectedModifiers, dto.selectedModifiers);
+    });
   });
 
   group('ServiceRequestDto', () {
@@ -421,6 +675,74 @@ void main() {
       });
       expect(d3.toDomain().type, ServiceRequestType.callWaiter);
       expect(d3.toDomain().status, ServiceRequestStatus.cancelled);
+    });
+  });
+
+  group('StaffUserDto', () {
+    final sampleJson = <String, dynamic>{
+      'id': 'staff-1',
+      'user_id': 'auth-user-1',
+      'tenant_id': '11111111-1111-4111-8111-000000000001',
+      'role': 'manager',
+      'display_name': 'Chef Aarav',
+      'is_active': true,
+      'created_at': '2026-11-14T20:00:00.000Z',
+      'tenants': {
+        'slug': 'saffron-spice',
+        'is_active': true,
+      },
+    };
+
+    test('parses nested tenants(slug) and injected email', () {
+      final dto = StaffUserDto.fromJson(
+        sampleJson,
+        email: 'chef@saffronspice.in',
+      );
+      expect(dto.id, 'staff-1');
+      expect(dto.userId, 'auth-user-1');
+      expect(dto.tenantId, '11111111-1111-4111-8111-000000000001');
+      expect(dto.tenantSlug, 'saffron-spice');
+      expect(dto.role, 'manager');
+      expect(dto.displayName, 'Chef Aarav');
+      expect(dto.email, 'chef@saffronspice.in');
+      expect(dto.isActive, isTrue);
+
+      final domain = dto.toDomain();
+      expect(
+        domain,
+        const StaffUser(
+          id: 'staff-1',
+          userId: 'auth-user-1',
+          tenantId: '11111111-1111-4111-8111-000000000001',
+          tenantSlug: 'saffron-spice',
+          role: StaffRole.manager,
+          displayName: 'Chef Aarav',
+          email: 'chef@saffronspice.in',
+          isActive: true,
+        ),
+      );
+
+      final roundTripped = StaffUserDto.fromDomain(
+        domain,
+        createdAt: DateTime.parse('2026-11-14T20:00:00.000Z'),
+      );
+      expect(roundTripped.toDomain(), equals(domain));
+      expect(roundTripped.toJson()['tenant_slug'], 'saffron-spice');
+    });
+
+    test('parses all StaffRole values and defaults unknown roles to staff', () {
+      StaffRole parse(String raw) => StaffUserDto.fromJson({
+            'id': 's',
+            'user_id': 'u',
+            'tenant_id': 't',
+            'role': raw,
+          }).toDomain().role;
+
+      expect(parse('kitchen'), StaffRole.kitchen);
+      expect(parse('WAITSTAFF'), StaffRole.waitstaff);
+      expect(parse(' manager '), StaffRole.manager);
+      expect(parse('staff'), StaffRole.staff);
+      expect(parse('unknown_role'), StaffRole.staff);
     });
   });
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import 'app_colors.dart';
 
 class RatingBadgeAtom extends StatelessWidget {
@@ -27,11 +29,23 @@ class RatingBadgeAtom extends StatelessWidget {
         children: [
           ...List.generate(5, (i) {
             if (i < fullStars) {
-              return const Icon(Icons.star_rounded, color: Colors.white, size: 14);
+              return const HugeIcon(
+                icon: HugeIcons.strokeRoundedStar,
+                color: Colors.white,
+                size: 14,
+              );
             } else if (i == fullStars && hasHalf) {
-              return const Icon(Icons.star_half_rounded, color: Colors.white, size: 14);
+              return const HugeIcon(
+                icon: HugeIcons.strokeRoundedStarHalf,
+                color: Colors.white,
+                size: 14,
+              );
             }
-            return const Icon(Icons.star_outline_rounded, color: Colors.white, size: 14);
+            return const HugeIcon(
+              icon: HugeIcons.strokeRoundedStar,
+              color: Colors.white38,
+              size: 14,
+            );
           }),
           const SizedBox(width: 4),
           Text(

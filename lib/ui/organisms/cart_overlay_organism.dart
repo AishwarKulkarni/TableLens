@@ -1,15 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import '../../domain/entities/cart_item.dart';
+import '../../domain/entities/menu_item.dart';
 import '../atoms/app_colors.dart';
 import '../atoms/price_tag_atom.dart';
 import '../molecules/cart_item_row_molecule.dart';
+import '../molecules/cart_suggestion_molecule.dart';
 
 class CartOverlayOrganism extends StatelessWidget {
   final List<CartItem> items;
+  final List<MenuItem> suggestions;
   final String tableNumber;
   final double totalAmount;
   final bool isSubmitting;
-  final Function(String itemId, int newQuantity) onUpdateQuantity;
+  final String? errorMessage;
+  final VoidCallback? onDismissError;
+  final void Function(String itemId, int newQuantity) onUpdateQuantity;
+  final ValueChanged<CartItem> onEditItem;
+  final ValueChanged<MenuItem>? onAddSuggestion;
+  final VoidCallback? onBrowseMenu;
   final VoidCallback onClearCart;
   final VoidCallback onSubmitOrder;
   final VoidCallback onClose;
@@ -17,10 +27,16 @@ class CartOverlayOrganism extends StatelessWidget {
   const CartOverlayOrganism({
     super.key,
     required this.items,
+    this.suggestions = const [],
     required this.tableNumber,
     required this.totalAmount,
     required this.isSubmitting,
+    this.errorMessage,
+    this.onDismissError,
     required this.onUpdateQuantity,
+    required this.onEditItem,
+    this.onAddSuggestion,
+    this.onBrowseMenu,
     required this.onClearCart,
     required this.onSubmitOrder,
     required this.onClose,
@@ -28,179 +44,268 @@ class CartOverlayOrganism extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      const Text(
-                        'Your Cart',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+    return SafeArea(
+      top: false,
+      child: ColoredBox(
+        color: AppColors.menuSurface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(8, 6, 16, 6),
+              child: Center(
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 10.0),
+                      child: Text(
+                        'Cart',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: AppColors.menuInk,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      if (tableNumber.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'Table $tableNumber',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryDark,
+                    ),
+
+                    if (tableNumber.isNotEmpty) ...[
+                      SizedBox(width: 10),
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 5),
+                        decoration: BoxDecoration(
+                          color: AppColors.menuSurface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.menuAccent),
+                        ),
+                        child: Row(
+                          children: [
+                            HugeIcon(
+                              icon: HugeIcons.strokeRoundedTableRound,
+                              color: AppColors.menuAccent,
+                              size: 18,
                             ),
+                            SizedBox(width: 5),
+                            Text(
+                              'T$tableNumber',
+                              style: const TextStyle(
+                                color: AppColors.menuInk,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    Spacer(),
+                    if (items.isNotEmpty)
+                      TextButton(
+                        onPressed: isSubmitting ? null : onClearCart,
+                        child: const Text(
+                          'Clear',
+                          style: TextStyle(color: AppColors.menuInk),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1, color: AppColors.menuBorder),
+            Expanded(child: _buildContents()),
+            if (items.isNotEmpty) _buildFooter(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContents() {
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (errorMessage?.trim().isNotEmpty == true)
+                  _buildError(errorMessage!),
+
+                if (items.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 36),
+                    child: Column(
+                      children: [
+                        HugeIcon(
+                          icon: HugeIcons.strokeRoundedShoppingBasket01,
+                          size: 40,
+                          color: AppColors.menuMuted,
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          'Your cart is empty',
+                          style: TextStyle(
+                            color: AppColors.menuInk,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                  if (items.isNotEmpty)
-                    TextButton(
-                      onPressed: onClearCart,
-                      child: const Text(
-                        'Clear',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 13,
-                        ),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: SliverList.builder(
+            itemCount: items.length,
+
+            itemBuilder: (context, index) {
+              final item = items[index];
+              return CartItemRowMolecule(
+                item: item,
+                onEdit: isSubmitting ? null : () => onEditItem(item),
+                onIncrement: isSubmitting
+                    ? null
+                    : () => onUpdateQuantity(item.id, item.quantity + 1),
+                onDecrement: isSubmitting
+                    ? null
+                    : () => onUpdateQuantity(item.id, item.quantity - 1),
+              );
+            },
+          ),
+        ),
+
+        if (items.isNotEmpty && suggestions.isNotEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Divider(color: AppColors.menuBorder),
+                  const Padding(
+                    padding: EdgeInsetsDirectional.fromSTEB(20, 6, 20, 10),
+                    child: Text(
+                      'More from the menu',
+                      style: TextStyle(
+                        color: AppColors.menuInk,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
+                  ),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final item in suggestions)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 10),
+                            child: CartSuggestionMolecule(
+                              item: item,
+                              onAdd: isSubmitting || onAddSuggestion == null
+                                  ? null
+                                  : () => onAddSuggestion!(item),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-              const Divider(height: 24, color: AppColors.border),
-              if (items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.shopping_basket_outlined,
-                        size: 56,
-                        color: AppColors.textMuted.withValues(alpha: 0.5),
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Your cart is empty',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Add delicious dishes from the menu to get started.',
-                        style: TextStyle(fontSize: 13, color: AppColors.textMuted),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                )
-              else ...[
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 280),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const Divider(
-                      height: 1,
-                      color: AppColors.border,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildError(String message) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFEBEE),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFEF9A9A)),
+      ),
+      child: Row(
+        children: [
+          const HugeIcon(
+            icon: HugeIcons.strokeRoundedAlertCircle,
+            color: Color(0xFFC62828),
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(color: Color(0xFFC62828)),
+            ),
+          ),
+          if (onDismissError != null)
+            IconButton(
+              tooltip: 'Dismiss error',
+              onPressed: onDismissError,
+              icon: const HugeIcon(icon: HugeIcons.strokeRoundedCancel01),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFooter() {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.menuSurface,
+        border: Border(top: BorderSide(color: AppColors.menuBorder)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Total Amount',
+                    style: TextStyle(
+                      color: AppColors.menuInk,
+                      fontWeight: FontWeight.w700,
                     ),
-                    itemBuilder: (context, index) {
-                      final item = items[index];
-                      return CartItemRowMolecule(
-                        item: item,
-                        onIncrement: () => onUpdateQuantity(item.id, item.quantity + 1),
-                        onDecrement: () => onUpdateQuantity(item.id, item.quantity - 1),
-                      );
-                    },
                   ),
                 ),
-                const Divider(height: 24, color: AppColors.border),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Total Amount',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    PriceTagAtom(
-                      price: totalAmount,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: isSubmitting ? null : onSubmitOrder,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                PriceTagAtom(
+                  price: totalAmount,
+                  style: const TextStyle(
+                    color: AppColors.menuInk,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 20,
                   ),
-                  child: isSubmitting
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        )
-                      : const Text(
-                          'Send Order to Kitchen',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
                 ),
               ],
-            ],
-          ),
+            ),
+            const SizedBox(height: 10),
+            FilledButton(
+              onPressed: isSubmitting ? null : onSubmitOrder,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.menuAccent,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(0, 50),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: isSubmitting
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
+                  : const Text('Send to kitchen'),
+            ),
+          ],
         ),
       ),
     );

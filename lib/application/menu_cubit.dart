@@ -1,11 +1,14 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../domain/entities/menu_category.dart';
-import '../../domain/entities/menu_item.dart';
-import '../../domain/entities/restaurant_profile.dart';
-import '../../domain/repositories/menu_repository.dart';
+
+import '../domain/entities/menu_category.dart';
+import '../domain/entities/menu_item.dart';
+import '../domain/entities/restaurant_profile.dart';
+import '../domain/repositories/menu_repository.dart';
 
 enum MenuStatus { initial, loading, loaded, error }
+
+typedef MenuSection = ({String? categoryId, String name, List<MenuItem> items});
 
 class MenuState extends Equatable {
   final MenuStatus status;
@@ -30,18 +33,52 @@ class MenuState extends Equatable {
 
   List<MenuItem> get filteredItems {
     var items = allItems;
-    if (selectedCategoryId != null && selectedCategoryId!.isNotEmpty) {
+    final query = searchQuery.toLowerCase().trim();
+    if (query.isEmpty &&
+        selectedCategoryId != null &&
+        selectedCategoryId!.isNotEmpty) {
       items = items.where((i) => i.categoryId == selectedCategoryId).toList();
     }
-    if (searchQuery.trim().isNotEmpty) {
-      final query = searchQuery.toLowerCase().trim();
+    if (query.isNotEmpty) {
       items = items
-          .where((i) =>
-              i.name.toLowerCase().contains(query) ||
-              i.description.toLowerCase().contains(query))
+          .where(
+            (i) =>
+                i.name.toLowerCase().contains(query) ||
+                i.description.toLowerCase().contains(query),
+          )
           .toList();
     }
     return items;
+  }
+
+  List<MenuSection> get sections {
+    final itemsByCategory = <String, List<MenuItem>>{};
+    for (final item in allItems) {
+      itemsByCategory.putIfAbsent(item.categoryId, () => []).add(item);
+    }
+
+    final sections = <MenuSection>[];
+    for (final category in categories) {
+      final items = itemsByCategory.remove(category.id);
+      if (items != null) {
+        sections.add((
+          categoryId: category.id,
+          name: category.name,
+          items: items,
+        ));
+      }
+    }
+
+    if (itemsByCategory.isNotEmpty) {
+      sections.add((
+        categoryId: null,
+        name: 'Other items',
+        items: allItems
+            .where((item) => itemsByCategory.containsKey(item.categoryId))
+            .toList(),
+      ));
+    }
+    return sections;
   }
 
   MenuState copyWith({
@@ -72,49 +109,64 @@ class MenuState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        tenantId,
-        restaurant,
-        categories,
-        allItems,
-        selectedCategoryId,
-        searchQuery,
-        errorMessage,
-      ];
+    status,
+    tenantId,
+    restaurant,
+    categories,
+    allItems,
+    selectedCategoryId,
+    searchQuery,
+    errorMessage,
+  ];
 }
 
 class MenuCubit extends Cubit<MenuState> {
   final MenuRepository _menuRepository;
+  int _loadGeneration = 0;
 
   MenuCubit(this._menuRepository) : super(const MenuState());
 
   Future<void> loadMenu({String? tenantId}) async {
+    final generation = ++_loadGeneration;
     emit(state.copyWith(status: MenuStatus.loading, clearError: true));
     try {
-      final restaurant =
-          await _menuRepository.getRestaurantProfile(tenantId: tenantId);
-      final categories =
-          await _menuRepository.getCategories(tenantId: tenantId);
-      final items =
-          await _menuRepository.getMenuItems(tenantId: tenantId);
+      final restaurant = await _menuRepository.getRestaurantProfile(
+        tenantId: tenantId,
+      );
+      final categories = await _menuRepository.getCategories(
+        tenantId: tenantId,
+      );
+      final items = await _menuRepository.getMenuItems(tenantId: tenantId);
+      if (isClosed || generation != _loadGeneration) return;
 
-      final defaultCategory =
-          categories.isNotEmpty ? categories.first.id : null;
+      final resolvedTenant = tenantId ?? restaurant.id;
+      final keepingCategory =
+          state.tenantId == resolvedTenant &&
+          (state.selectedCategoryId == null ||
+              categories.any(
+                (category) => category.id == state.selectedCategoryId,
+              ));
+      final category = keepingCategory
+          ? state.selectedCategoryId
+          : categories.firstOrNull?.id;
 
-      emit(state.copyWith(
-        status: MenuStatus.loaded,
-        tenantId: tenantId ?? restaurant.id,
-        restaurant: restaurant,
-        categories: categories,
-        allItems: items,
-        selectedCategoryId: defaultCategory,
-        clearError: true,
-      ));
+      emit(
+        state.copyWith(
+          status: MenuStatus.loaded,
+          tenantId: resolvedTenant,
+          restaurant: restaurant,
+          categories: categories,
+          allItems: items,
+          selectedCategoryId: category,
+          clearSelectedCategory: category == null,
+          clearError: true,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        status: MenuStatus.error,
-        errorMessage: e.toString(),
-      ));
+      if (isClosed || generation != _loadGeneration) return;
+      emit(
+        state.copyWith(status: MenuStatus.error, errorMessage: e.toString()),
+      );
     }
   }
 

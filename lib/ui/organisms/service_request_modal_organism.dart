@@ -1,5 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import '../../domain/entities/service_request.dart';
 import '../atoms/app_colors.dart';
 
@@ -14,6 +17,7 @@ class ServiceRequestModalOrganism extends StatefulWidget {
   final bool isSubmitting;
   final String? errorMessage;
   final VoidCallback? onClose;
+  final VoidCallback? onRetrySync;
   final bool initialRequestBill;
 
   static const List<String> quickReasons = [
@@ -35,6 +39,7 @@ class ServiceRequestModalOrganism extends StatefulWidget {
     this.isSubmitting = false,
     this.errorMessage,
     this.onClose,
+    this.onRetrySync,
     this.initialRequestBill = false,
   });
 
@@ -75,8 +80,9 @@ class _ServiceRequestModalOrganismState
 
   Future<void> _handleCallWaiter() async {
     if (_isSubmitted || _isDispatching || widget.isSubmitting) return;
-    final reasonSuffix =
-        _selectedReason != null ? ' (${_selectedReason!})' : '';
+    final reasonSuffix = _selectedReason != null
+        ? ' (${_selectedReason!})'
+        : '';
     final successMessage =
         'Waiter notified for Table ${widget.tableNumber}$reasonSuffix. Someone will be with you shortly.';
 
@@ -121,7 +127,8 @@ class _ServiceRequestModalOrganismState
         setState(() {
           _isDispatching = false;
           _localError =
-              widget.errorMessage ?? 'Unable to send bill request. Please retry.';
+              widget.errorMessage ??
+              'Unable to send bill request. Please retry.';
         });
       }
       return;
@@ -139,7 +146,7 @@ class _ServiceRequestModalOrganismState
     return Container(
       constraints: const BoxConstraints(maxHeight: 650),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppColors.menuSurface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -147,21 +154,20 @@ class _ServiceRequestModalOrganismState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
             if (_isSubmitted)
               _buildSuccessFeedback()
             else ...[
               _buildHeader(),
+              if (widget.onRetrySync != null)
+                MaterialBanner(
+                  content: const Text('Service requests may be out of date.'),
+                  actions: [
+                    TextButton(
+                      onPressed: widget.onRetrySync,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
               if (activeError != null) ...[
                 const SizedBox(height: 12),
                 _buildErrorBanner(activeError),
@@ -191,7 +197,11 @@ class _ServiceRequestModalOrganismState
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: Color(0xFFC62828), size: 20),
+          const HugeIcon(
+            icon: HugeIcons.strokeRoundedAlertCircle,
+            color: Color(0xFFC62828),
+            size: 20,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -237,8 +247,8 @@ class _ServiceRequestModalOrganismState
             final title = req.type == ServiceRequestType.requestCheck
                 ? 'Bill / Check Request'
                 : (req.reason != null && req.reason!.isNotEmpty
-                    ? 'Waiter: ${req.reason}'
-                    : 'Call Waiter');
+                      ? 'Waiter: ${req.reason}'
+                      : 'Call Waiter');
             final statusLabel = switch (req.status) {
               ServiceRequestStatus.pending => 'Pending',
               ServiceRequestStatus.acknowledged => 'Acknowledged',
@@ -324,7 +334,10 @@ class _ServiceRequestModalOrganismState
           onPressed: () {
             (widget.onClose ?? () => Navigator.of(context).maybePop())();
           },
-          icon: const Icon(Icons.close, color: AppColors.textSecondary),
+          icon: const HugeIcon(
+            icon: HugeIcons.strokeRoundedCancel01,
+            color: AppColors.textSecondary,
+          ),
           tooltip: 'Close',
         ),
       ],
@@ -350,8 +363,8 @@ class _ServiceRequestModalOrganismState
                   color: AppColors.primaryLight,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.notifications_active_rounded,
+                child: const HugeIcon(
+                  icon: HugeIcons.strokeRoundedNotification03,
                   color: AppColors.primary,
                   size: 20,
                 ),
@@ -411,7 +424,13 @@ class _ServiceRequestModalOrganismState
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),
-                showCheckmark: isSelected,
+                showCheckmark: false,
+                avatar: isSelected
+                    ? const HugeIcon(
+                        icon: HugeIcons.strokeRoundedTick01,
+                        size: 16,
+                      )
+                    : null,
                 checkmarkColor: AppColors.primary,
               );
             }).toList(),
@@ -472,10 +491,9 @@ class _ServiceRequestModalOrganismState
                       : const Color(0xFFE2E4E9),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.receipt_long_rounded,
-                  color:
-                      isHighlighted ? AppColors.primary : AppColors.charcoal,
+                child: HugeIcon(
+                  icon: HugeIcons.strokeRoundedInvoice01,
+                  color: isHighlighted ? AppColors.primary : AppColors.charcoal,
                   size: 20,
                 ),
               ),
@@ -519,13 +537,13 @@ class _ServiceRequestModalOrganismState
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: busy ? null : _handleRequestBill,
-              icon: const Icon(Icons.receipt_long_rounded, size: 18),
+              icon: const HugeIcon(
+                icon: HugeIcons.strokeRoundedInvoice01,
+                size: 18,
+              ),
               label: const Text(
                 'Request Bill',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.charcoal,
@@ -555,8 +573,8 @@ class _ServiceRequestModalOrganismState
               color: Color(0xFFE8F5E9),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.check_circle_rounded,
+            child: const HugeIcon(
+              icon: HugeIcons.strokeRoundedCheckmarkCircle02,
               color: AppColors.success,
               size: 42,
             ),
@@ -590,10 +608,7 @@ class _ServiceRequestModalOrganismState
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               elevation: 0,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 32,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),

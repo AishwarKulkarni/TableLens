@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/service_request.dart';
 import '../../domain/entities/table_order.dart';
@@ -16,6 +18,8 @@ class OrderState extends Equatable {
   final bool isSummaryOpen;
   final String? notificationMessage;
   final String? errorMessage;
+  final bool ordersOutOfSync;
+  final bool requestsOutOfSync;
 
   const OrderState({
     this.isSubmitting = false,
@@ -27,6 +31,8 @@ class OrderState extends Equatable {
     this.isSummaryOpen = false,
     this.notificationMessage,
     this.errorMessage,
+    this.ordersOutOfSync = false,
+    this.requestsOutOfSync = false,
   });
 
   OrderState copyWith({
@@ -42,14 +48,15 @@ class OrderState extends Equatable {
     String? errorMessage,
     bool clearNotification = false,
     bool clearError = false,
+    bool? ordersOutOfSync,
+    bool? requestsOutOfSync,
   }) {
     return OrderState(
       isSubmitting: isSubmitting ?? this.isSubmitting,
       isSendingServiceRequest:
           isSendingServiceRequest ?? this.isSendingServiceRequest,
       orderHistory: orderHistory ?? this.orderHistory,
-      latestOrder:
-          clearLatestOrder ? null : (latestOrder ?? this.latestOrder),
+      latestOrder: clearLatestOrder ? null : (latestOrder ?? this.latestOrder),
       lastServiceRequest: lastServiceRequest ?? this.lastServiceRequest,
       activeServiceRequests:
           activeServiceRequests ?? this.activeServiceRequests,
@@ -58,21 +65,25 @@ class OrderState extends Equatable {
           ? null
           : (notificationMessage ?? this.notificationMessage),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      ordersOutOfSync: ordersOutOfSync ?? this.ordersOutOfSync,
+      requestsOutOfSync: requestsOutOfSync ?? this.requestsOutOfSync,
     );
   }
 
   @override
   List<Object?> get props => [
-        isSubmitting,
-        isSendingServiceRequest,
-        orderHistory,
-        latestOrder,
-        lastServiceRequest,
-        activeServiceRequests,
-        isSummaryOpen,
-        notificationMessage,
-        errorMessage,
-      ];
+    isSubmitting,
+    isSendingServiceRequest,
+    orderHistory,
+    latestOrder,
+    lastServiceRequest,
+    activeServiceRequests,
+    isSummaryOpen,
+    notificationMessage,
+    errorMessage,
+    ordersOutOfSync,
+    requestsOutOfSync,
+  ];
 }
 
 class OrderCubit extends Cubit<OrderState> {
@@ -84,17 +95,41 @@ class OrderCubit extends Cubit<OrderState> {
 
   OrderCubit(this._orderRepository) : super(const OrderState());
 
-  void bindSession({required String tableNumber, String? tenantId}) {
-    if (_boundTableNumber == tableNumber &&
-        _boundTenantId == tenantId &&
-        _ordersSubscription != null) {
+  String _cleanErrorMessage(Object error) {
+    var message = error.toString().trim();
+    const prefixes = ['Bad state: ', 'Exception: ', 'StateError: '];
+    for (final prefix in prefixes) {
+      if (message.startsWith(prefix)) {
+        message = message.substring(prefix.length).trim();
+      }
+    }
+    return message.isNotEmpty ? message : 'An unexpected error occurred.';
+  }
+
+  void refreshSession() {
+    final table = _boundTableNumber;
+    if (table != null) {
+      bindSession(tableNumber: table, tenantId: _boundTenantId, refresh: true);
+    }
+  }
+
+  void bindSession({
+    required String tableNumber,
+    String? tenantId,
+    bool refresh = false,
+  }) {
+    final sameSession =
+        _boundTableNumber == tableNumber && _boundTenantId == tenantId;
+    if (!refresh && sameSession && _ordersSubscription != null) {
       return;
     }
 
     _ordersSubscription?.cancel();
     _serviceRequestsSubscription?.cancel();
+    final wasBound = _boundTableNumber != null;
     _boundTableNumber = tableNumber;
     _boundTenantId = tenantId;
+    if (wasBound && !sameSession) emit(const OrderState());
 
     final ordersStream = _orderRepository.watchOrders(
       tableNumber: tableNumber,
@@ -105,23 +140,25 @@ class OrderCubit extends Cubit<OrderState> {
       (orders) {
         TableOrder? updatedLatest;
         if (state.latestOrder != null) {
-          final match =
-              orders.where((o) => o.id == state.latestOrder!.id).firstOrNull;
+          final match = orders
+              .where((o) => o.id == state.latestOrder!.id)
+              .firstOrNull;
           updatedLatest = match ?? (orders.isNotEmpty ? orders.last : null);
         } else if (orders.isNotEmpty) {
           updatedLatest = orders.last;
         }
 
-        emit(state.copyWith(
-          orderHistory: orders,
-          latestOrder: updatedLatest,
-          clearLatestOrder: updatedLatest == null,
-        ));
+        emit(
+          state.copyWith(
+            orderHistory: orders,
+            latestOrder: updatedLatest,
+            clearLatestOrder: updatedLatest == null,
+            ordersOutOfSync: false,
+          ),
+        );
       },
       onError: (Object error) {
-        emit(state.copyWith(
-          errorMessage: 'Unable to sync table orders: $error',
-        ));
+        emit(state.copyWith(ordersOutOfSync: true));
       },
     );
 
@@ -151,15 +188,16 @@ class OrderCubit extends Cubit<OrderState> {
           }
         }
 
-        emit(state.copyWith(
-          activeServiceRequests: requests,
-          notificationMessage: statusNotification,
-        ));
+        emit(
+          state.copyWith(
+            activeServiceRequests: requests,
+            notificationMessage: statusNotification,
+            requestsOutOfSync: false,
+          ),
+        );
       },
       onError: (Object error) {
-        emit(state.copyWith(
-          errorMessage: 'Unable to sync service requests: $error',
-        ));
+        emit(state.copyWith(requestsOutOfSync: true));
       },
     );
   }
@@ -169,7 +207,7 @@ class OrderCubit extends Cubit<OrderState> {
     required List<CartItem> items,
     String? tenantId,
   }) async {
-    if (items.isEmpty) return null;
+    if (items.isEmpty || state.isSubmitting) return null;
 
     emit(state.copyWith(isSubmitting: true, clearError: true));
     try {
@@ -195,20 +233,24 @@ class OrderCubit extends Cubit<OrderState> {
         updatedHistory.add(order);
       }
 
-      emit(state.copyWith(
-        isSubmitting: false,
-        latestOrder: order,
-        orderHistory: updatedHistory,
-        isSummaryOpen: true,
-        notificationMessage: 'Order sent to kitchen for Table $tableNumber!',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          latestOrder: order,
+          orderHistory: updatedHistory,
+          isSummaryOpen: true,
+          notificationMessage: 'Order sent to kitchen for Table $tableNumber!',
+        ),
+      );
 
       return order;
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        errorMessage: 'Failed to dispatch order: $e',
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          errorMessage: _cleanErrorMessage(e),
+        ),
+      );
       return null;
     }
   }
@@ -222,21 +264,26 @@ class OrderCubit extends Cubit<OrderState> {
       );
       TableOrder? updatedLatest = state.latestOrder;
       if (updatedLatest != null) {
-        final match =
-            history.where((o) => o.id == updatedLatest!.id).firstOrNull;
+        final match = history
+            .where((o) => o.id == updatedLatest!.id)
+            .firstOrNull;
         updatedLatest = match ?? (history.isNotEmpty ? history.last : null);
       } else if (history.isNotEmpty) {
         updatedLatest = history.last;
       }
-      emit(state.copyWith(
-        orderHistory: history,
-        latestOrder: updatedLatest,
-        clearLatestOrder: updatedLatest == null,
-      ));
+      emit(
+        state.copyWith(
+          orderHistory: history,
+          latestOrder: updatedLatest,
+          clearLatestOrder: updatedLatest == null,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        errorMessage: 'Failed to load table orders: $e',
-      ));
+      emit(
+        state.copyWith(
+          errorMessage: 'Failed to load table orders: ${_cleanErrorMessage(e)}',
+        ),
+      );
     }
   }
 
@@ -245,6 +292,7 @@ class OrderCubit extends Cubit<OrderState> {
     String? tenantId,
     String? reason,
   }) async {
+    if (state.isSendingServiceRequest) return null;
     emit(state.copyWith(isSendingServiceRequest: true, clearError: true));
     try {
       final req = await _orderRepository.sendServiceRequest(
@@ -253,25 +301,30 @@ class OrderCubit extends Cubit<OrderState> {
         tenantId: tenantId ?? _boundTenantId,
         reason: reason,
       );
-      final reasonSuffix =
-          (reason != null && reason.trim().isNotEmpty) ? ' ($reason)' : '';
+      final reasonSuffix = (reason != null && reason.trim().isNotEmpty)
+          ? ' ($reason)'
+          : '';
       final updatedRequests = [
         req,
         ...state.activeServiceRequests.where((r) => r.id != req.id),
       ];
-      emit(state.copyWith(
-        isSendingServiceRequest: false,
-        lastServiceRequest: req,
-        activeServiceRequests: updatedRequests,
-        notificationMessage:
-            'Waiter notified for Table $tableNumber$reasonSuffix. Someone will be with you shortly.',
-      ));
+      emit(
+        state.copyWith(
+          isSendingServiceRequest: false,
+          lastServiceRequest: req,
+          activeServiceRequests: updatedRequests,
+          notificationMessage:
+              'Waiter notified for Table $tableNumber$reasonSuffix. Someone will be with you shortly.',
+        ),
+      );
       return req;
     } catch (e) {
-      emit(state.copyWith(
-        isSendingServiceRequest: false,
-        errorMessage: 'Failed to notify waitstaff: $e',
-      ));
+      emit(
+        state.copyWith(
+          isSendingServiceRequest: false,
+          errorMessage: 'Failed to notify waitstaff: ${_cleanErrorMessage(e)}',
+        ),
+      );
       return null;
     }
   }
@@ -280,6 +333,7 @@ class OrderCubit extends Cubit<OrderState> {
     String tableNumber, {
     String? tenantId,
   }) async {
+    if (state.isSendingServiceRequest) return null;
     emit(state.copyWith(isSendingServiceRequest: true, clearError: true));
     try {
       final req = await _orderRepository.sendServiceRequest(
@@ -291,19 +345,23 @@ class OrderCubit extends Cubit<OrderState> {
         req,
         ...state.activeServiceRequests.where((r) => r.id != req.id),
       ];
-      emit(state.copyWith(
-        isSendingServiceRequest: false,
-        lastServiceRequest: req,
-        activeServiceRequests: updatedRequests,
-        notificationMessage:
-            'Bill request sent for Table $tableNumber. Staff will bring your receipt.',
-      ));
+      emit(
+        state.copyWith(
+          isSendingServiceRequest: false,
+          lastServiceRequest: req,
+          activeServiceRequests: updatedRequests,
+          notificationMessage:
+              'Bill request sent for Table $tableNumber. Staff will bring your receipt.',
+        ),
+      );
       return req;
     } catch (e) {
-      emit(state.copyWith(
-        isSendingServiceRequest: false,
-        errorMessage: 'Failed to request bill: $e',
-      ));
+      emit(
+        state.copyWith(
+          isSendingServiceRequest: false,
+          errorMessage: 'Failed to request bill: ${_cleanErrorMessage(e)}',
+        ),
+      );
       return null;
     }
   }
@@ -315,15 +373,20 @@ class OrderCubit extends Cubit<OrderState> {
       final updated = state.activeServiceRequests
           .where((req) => req.id != requestId)
           .toList();
-      emit(state.copyWith(
-        activeServiceRequests: updated,
-        notificationMessage: 'Service request cancelled.',
-      ));
+      emit(
+        state.copyWith(
+          activeServiceRequests: updated,
+          notificationMessage: 'Service request cancelled.',
+        ),
+      );
       return true;
     } catch (e) {
-      emit(state.copyWith(
-        errorMessage: 'Failed to cancel service request: $e',
-      ));
+      emit(
+        state.copyWith(
+          errorMessage:
+              'Failed to cancel service request: ${_cleanErrorMessage(e)}',
+        ),
+      );
       return false;
     }
   }

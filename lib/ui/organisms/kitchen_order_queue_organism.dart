@@ -1,0 +1,391 @@
+import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
+import '../../domain/entities/table_order.dart';
+import '../atoms/app_colors.dart';
+import '../atoms/price_tag_atom.dart';
+import '../molecules/staff_order_round_card_molecule.dart';
+
+enum _QueueStatusFilter { all, dispatched, inPreparation, served }
+
+class KitchenOrderQueueOrganism extends StatefulWidget {
+  final Map<String, List<TableOrder>> ordersGroupedByTable;
+  final Set<String> busyOrderIds;
+  final bool isLoading;
+  final String? errorMessage;
+  final ValueChanged<TableOrder> onAdvanceOrder;
+  final VoidCallback? onRetry;
+  final VoidCallback? onDismissError;
+
+  const KitchenOrderQueueOrganism({
+    super.key,
+    required this.ordersGroupedByTable,
+    this.busyOrderIds = const {},
+    this.isLoading = false,
+    this.errorMessage,
+    required this.onAdvanceOrder,
+    this.onRetry,
+    this.onDismissError,
+  });
+
+  @override
+  State<KitchenOrderQueueOrganism> createState() =>
+      _KitchenOrderQueueOrganismState();
+}
+
+class _KitchenOrderQueueOrganismState extends State<KitchenOrderQueueOrganism> {
+  _QueueStatusFilter _filter = _QueueStatusFilter.all;
+
+  bool _matchesFilter(TableOrder order) {
+    switch (_filter) {
+      case _QueueStatusFilter.all:
+        return order.status != OrderStatus.paid;
+      case _QueueStatusFilter.dispatched:
+        return order.status == OrderStatus.dispatched;
+      case _QueueStatusFilter.inPreparation:
+        return order.status == OrderStatus.inPreparation;
+      case _QueueStatusFilter.served:
+        return order.status == OrderStatus.served;
+    }
+  }
+
+  String _filterLabel(_QueueStatusFilter filter) {
+    switch (filter) {
+      case _QueueStatusFilter.all:
+        return 'All';
+      case _QueueStatusFilter.dispatched:
+        return 'Dispatched';
+      case _QueueStatusFilter.inPreparation:
+        return 'In Preparation';
+      case _QueueStatusFilter.served:
+        return 'Served';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filteredEntries = <MapEntry<String, List<TableOrder>>>[];
+    for (final entry in widget.ordersGroupedByTable.entries) {
+      final matching = entry.value.where(_matchesFilter).toList();
+      if (matching.isNotEmpty) {
+        filteredEntries.add(MapEntry(entry.key, matching));
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _QueueStatusFilter.values.map((filter) {
+              final selected = _filter == filter;
+              return ChoiceChip(
+                label: Text(_filterLabel(filter)),
+                selected: selected,
+                onSelected: (_) {
+                  setState(() {
+                    _filter = filter;
+                  });
+                },
+                selectedColor: AppColors.primaryLight,
+                backgroundColor: AppColors.surface,
+                labelStyle: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                  color: selected
+                      ? AppColors.primaryDark
+                      : AppColors.textPrimary,
+                ),
+                side: BorderSide(
+                  color: selected ? AppColors.primary : AppColors.border,
+                ),
+                showCheckmark: false,
+              );
+            }).toList(),
+          ),
+        ),
+        if (widget.errorMessage != null &&
+            widget.errorMessage!.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: _ErrorRetryBanner(
+              message: widget.errorMessage!,
+              onRetry: widget.onRetry,
+              onDismiss: widget.onDismissError,
+            ),
+          ),
+        Expanded(child: _buildBody(filteredEntries)),
+      ],
+    );
+  }
+
+  Widget _buildBody(List<MapEntry<String, List<TableOrder>>> filteredEntries) {
+    if (widget.isLoading && widget.ordersGroupedByTable.isEmpty) {
+      return const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+        ),
+      );
+    }
+
+    if (filteredEntries.isEmpty) {
+      final isFiltered =
+          _filter != _QueueStatusFilter.all &&
+          widget.ordersGroupedByTable.isNotEmpty;
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const HugeIcon(
+                icon: HugeIcons.strokeRoundedChefHat,
+                size: 48,
+                color: AppColors.textMuted,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                isFiltered
+                    ? 'No orders matching "${_filterLabel(_filter)}"'
+                    : 'No active kitchen orders',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                isFiltered
+                    ? 'Switch filter to "All" to view other active rounds.'
+                    : 'New guest rounds will appear here in real time.',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 820;
+        if (!isWide) {
+          return ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            itemCount: filteredEntries.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 14),
+            itemBuilder: (context, index) {
+              final entry = filteredEntries[index];
+              return _TableSessionGroupCard(
+                tableNumber: entry.key,
+                rounds: entry.value,
+                allTableRounds:
+                    widget.ordersGroupedByTable[entry.key] ?? entry.value,
+                busyOrderIds: widget.busyOrderIds,
+                onAdvanceOrder: widget.onAdvanceOrder,
+              );
+            },
+          );
+        }
+
+        final columnCount = constraints.maxWidth >= 1240 ? 3 : 2;
+        const spacing = 16.0;
+        final cardWidth =
+            (constraints.maxWidth - 32 - spacing * (columnCount - 1)) /
+            columnCount;
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Wrap(
+            spacing: spacing,
+            runSpacing: spacing,
+            children: filteredEntries.map((entry) {
+              return SizedBox(
+                width: cardWidth,
+                child: _TableSessionGroupCard(
+                  tableNumber: entry.key,
+                  rounds: entry.value,
+                  allTableRounds:
+                      widget.ordersGroupedByTable[entry.key] ?? entry.value,
+                  busyOrderIds: widget.busyOrderIds,
+                  onAdvanceOrder: widget.onAdvanceOrder,
+                ),
+              );
+            }).toList(),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TableSessionGroupCard extends StatelessWidget {
+  final String tableNumber;
+  final List<TableOrder> rounds;
+  final List<TableOrder> allTableRounds;
+  final Set<String> busyOrderIds;
+  final ValueChanged<TableOrder> onAdvanceOrder;
+
+  const _TableSessionGroupCard({
+    required this.tableNumber,
+    required this.rounds,
+    required this.allTableRounds,
+    required this.busyOrderIds,
+    required this.onAdvanceOrder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTotal = allTableRounds.fold<double>(
+      0.0,
+      (sum, order) => sum + order.totalAmount,
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  'Table $tableNumber',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${allTableRounds.length} ${allTableRounds.length == 1 ? 'round' : 'rounds'}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const Spacer(),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text(
+                    'Active Total',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  PriceTagAtom(
+                    price: activeTotal,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (var i = 0; i < rounds.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            StaffOrderRoundCardMolecule(
+              order: rounds[i],
+              isBusy: busyOrderIds.contains(rounds[i].id),
+              onAdvance: () => onAdvanceOrder(rounds[i]),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorRetryBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback? onRetry;
+  final VoidCallback? onDismiss;
+
+  const _ErrorRetryBanner({
+    required this.message,
+    this.onRetry,
+    this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFEBEE),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFEF9A9A)),
+      ),
+      child: Row(
+        children: [
+          const HugeIcon(
+            icon: HugeIcons.strokeRoundedAlertCircle,
+            color: Color(0xFFC62828),
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFFC62828),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          if (onRetry != null)
+            TextButton(onPressed: onRetry, child: const Text('Retry')),
+          if (onDismiss != null)
+            IconButton(
+              onPressed: onDismiss,
+              icon: const HugeIcon(
+                icon: HugeIcons.strokeRoundedCancel01,
+                size: 18,
+              ),
+              color: const Color(0xFFC62828),
+              visualDensity: VisualDensity.compact,
+            ),
+        ],
+      ),
+    );
+  }
+}

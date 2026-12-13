@@ -9,6 +9,7 @@ class RestaurantProfile extends Equatable {
   final String currencyCode;
   final int currencyDecimals;
   final bool isVerified;
+  final List<String> tableLabels;
 
   const RestaurantProfile({
     required this.id,
@@ -19,6 +20,7 @@ class RestaurantProfile extends Equatable {
     this.currencyCode = '₹',
     this.currencyDecimals = 0,
     this.isVerified = true,
+    this.tableLabels = const [],
   });
 
   String formatPrice(double price) {
@@ -27,14 +29,14 @@ class RestaurantProfile extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        location,
-        logoUrl,
-        heroImageUrl,
-        currencyCode,
-        currencyDecimals,
-        isVerified,
-      ];
+    id,
+    name,
+    location,
+    logoUrl,
+    heroImageUrl,
+    currencyCode,
+    currencyDecimals,
+    isVerified,
+    tableLabels,
+  ];
 }
-

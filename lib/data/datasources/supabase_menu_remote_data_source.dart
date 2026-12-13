@@ -64,7 +64,7 @@ class SupabaseMenuRemoteDataSource implements MenuRemoteDataSource {
 
     var query = _client
         .from('menu_items')
-        .select()
+        .select('*, menu_item_modifier_groups(*, menu_item_modifier_options(*))')
         .eq('tenant_id', tenantUuid)
         .eq('is_available', true);
 

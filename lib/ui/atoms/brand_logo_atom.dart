@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import 'app_colors.dart';
 
 class BrandLogoAtom extends StatelessWidget {
   final String? imageUrl;
   final double size;
 
-  const BrandLogoAtom({
-    super.key,
-    this.imageUrl,
-    this.size = 72,
-  });
+  const BrandLogoAtom({super.key, this.imageUrl, this.size = 72});
 
   @override
   Widget build(BuildContext context) {
@@ -46,26 +44,30 @@ class BrandLogoAtom extends StatelessWidget {
   Widget _fallbackPlaceholder(double size) {
     return Container(
       color: Colors.white,
-      padding: const EdgeInsets.all(6),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.restaurant_rounded,
-            size: size * 0.35,
-            color: AppColors.primary,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'RESTO LOGO',
-            style: TextStyle(
-              fontSize: size * 0.11,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
-              color: AppColors.textPrimary,
+      padding: EdgeInsets.all(size * 0.12),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            HugeIcon(
+              icon: HugeIcons.strokeRoundedRestaurant01,
+              size: size * 0.35,
+              color: AppColors.primary,
             ),
-          ),
-        ],
+            const SizedBox(height: 2),
+            Text(
+              'RESTO LOGO',
+              style: TextStyle(
+                fontSize: size * 0.11,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

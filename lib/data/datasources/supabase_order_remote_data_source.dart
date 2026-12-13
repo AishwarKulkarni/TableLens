@@ -37,57 +37,50 @@ class SupabaseOrderRemoteDataSource implements OrderRemoteDataSource {
     required String tenantId,
     required String tableNumber,
     required List<OrderItemDto> items,
-    required double totalAmount,
+    double totalAmount = 0,
     required int roundNumber,
   }) async {
     final tenantUuid =
         await _tenantResolver.resolveTenantUuid(_client, tenantId);
-    final guestUid = await _ensureGuestUid();
+    await _ensureGuestUid();
 
-    final orderRow = await _client
-        .from('orders')
-        .insert({
-          'tenant_id': tenantUuid,
-          'table_number': tableNumber,
-          'guest_uid': ?guestUid,
-          'status': 'dispatched',
-          'total_amount': totalAmount,
-          'round_number': roundNumber,
-        })
-        .select()
-        .single();
+    final payloadItems = items.map((item) {
+      final seenOptionIds = <String>{};
+      final uniqueOptionIds = <String>[];
+      for (final modifier in item.selectedModifiers) {
+        if (modifier.optionId.isNotEmpty &&
+            seenOptionIds.add(modifier.optionId)) {
+          uniqueOptionIds.add(modifier.optionId);
+        }
+      }
+      return <String, dynamic>{
+        'menu_item_id': item.menuItemId ?? '',
+        'quantity': item.quantity,
+        if (item.specialInstructions != null &&
+            item.specialInstructions!.trim().isNotEmpty)
+          'special_instructions': item.specialInstructions!.trim(),
+        'modifier_option_ids': uniqueOptionIds,
+      };
+    }).toList();
 
-    final orderId = orderRow['id'] as String;
-    List<dynamic> insertedItems = const [];
-
-    if (items.isNotEmpty) {
-      final itemPayloads = items
-          .map(
-            (item) => {
-              'order_id': orderId,
-              if (item.menuItemId != null &&
-                  SupabaseTenantResolver.isUuid(item.menuItemId!))
-                'menu_item_id': item.menuItemId,
-              'item_name': item.itemName,
-              'unit_price': item.unitPrice,
-              'quantity': item.quantity,
-              if (item.specialInstructions != null &&
-                  item.specialInstructions!.trim().isNotEmpty)
-                'special_instructions': item.specialInstructions!.trim(),
-            },
-          )
-          .toList();
-
-      insertedItems = await _client
-          .from('order_items')
-          .insert(itemPayloads)
-          .select();
+    try {
+      final response = await _client.rpc(
+        'place_table_order',
+        params: <String, dynamic>{
+          'p_tenant_id': tenantUuid,
+          'p_table_number': tableNumber,
+          'p_round_number': roundNumber,
+          'p_items': payloadItems,
+        },
+      );
+      if (response is! Map) {
+        throw StateError('Unexpected response from order service.');
+      }
+      return OrderDto.fromJson(Map<String, dynamic>.from(response));
+    } on PostgrestException catch (e) {
+      final message = e.message.trim();
+      throw StateError(message.isNotEmpty ? message : 'Unable to place order.');
     }
-
-    return OrderDto.fromJson({
-      ...orderRow,
-      'order_items': insertedItems,
-    });
   }
 
   @override
@@ -97,6 +90,7 @@ class SupabaseOrderRemoteDataSource implements OrderRemoteDataSource {
   }) async {
     final tenantUuid =
         await _tenantResolver.resolveTenantUuid(_client, tenantId);
+    await _ensureGuestUid();
 
     final rows = await _client
         .from('orders')
@@ -162,6 +156,7 @@ class SupabaseOrderRemoteDataSource implements OrderRemoteDataSource {
   }) async {
     final tenantUuid =
         await _tenantResolver.resolveTenantUuid(_client, tenantId);
+    await _ensureGuestUid();
 
     final rows = await _client
         .from('service_requests')
@@ -195,10 +190,27 @@ class SupabaseOrderRemoteDataSource implements OrderRemoteDataSource {
 
   @override
   Future<void> cancelServiceRequest({required String requestId}) async {
-    await _client
-        .from('service_requests')
-        .update({'status': 'cancelled'})
-        .eq('id', requestId);
+    await _ensureGuestUid();
+    try {
+      final updatedRow = await _client
+          .from('service_requests')
+          .update({'status': 'cancelled'})
+          .eq('id', requestId)
+          .eq('status', 'pending')
+          .select()
+          .maybeSingle();
+
+      if (updatedRow == null) {
+        throw StateError('Only pending service requests can be cancelled.');
+      }
+    } on PostgrestException catch (e) {
+      final message = e.message.trim();
+      throw StateError(
+        message.isNotEmpty
+            ? message
+            : 'Only pending service requests can be cancelled.',
+      );
+    }
   }
 
   Stream<List<T>> _watchTableResource<T>({
@@ -229,6 +241,7 @@ class SupabaseOrderRemoteDataSource implements OrderRemoteDataSource {
         if (controller.isClosed) return;
 
         try {
+          await _ensureGuestUid();
           final tenantUuid =
               await _tenantResolver.resolveTenantUuid(_client, tenantId);
           if (controller.isClosed) return;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../atoms/app_colors.dart';
 
 class CategoryPillMolecule extends StatelessWidget {
@@ -22,7 +23,10 @@ class CategoryPillMolecule extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : Colors.transparent,
+          color: isSelected ? AppColors.menuAccent : AppColors.menuSurface,
+          border: Border.all(
+            color: isSelected ? AppColors.menuAccent : AppColors.menuBorder,
+          ),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
@@ -30,7 +34,7 @@ class CategoryPillMolecule extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
+            color: isSelected ? Colors.white : AppColors.menuMuted,
           ),
         ),
       ),

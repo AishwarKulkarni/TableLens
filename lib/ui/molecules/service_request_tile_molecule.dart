@@ -1,0 +1,242 @@
+import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
+
+import '../../domain/entities/service_request.dart';
+import '../atoms/app_colors.dart';
+import '../atoms/elapsed_time_atom.dart';
+import '../atoms/service_request_badge_atom.dart';
+
+class ServiceRequestTileMolecule extends StatelessWidget {
+  final ServiceRequest request;
+  final bool isBusy;
+  final bool isSettling;
+  final VoidCallback? onAcknowledge;
+  final VoidCallback? onComplete;
+  final VoidCallback? onSettleTable;
+  final DateTime? referenceTime;
+
+  const ServiceRequestTileMolecule({
+    super.key,
+    required this.request,
+    this.isBusy = false,
+    this.isSettling = false,
+    this.onAcknowledge,
+    this.onComplete,
+    this.onSettleTable,
+    this.referenceTime,
+  });
+
+  bool get _isBillRequest => request.type == ServiceRequestType.requestCheck;
+  bool get _isAnyBusy => isBusy || isSettling;
+
+  @override
+  Widget build(BuildContext context) {
+    final reason = request.reason?.trim();
+    final hasReason = reason != null && reason.isNotEmpty;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: _isBillRequest
+              ? AppColors.primary.withValues(alpha: 0.45)
+              : AppColors.border,
+          width: _isBillRequest ? 1.5 : 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: _isBillRequest
+                      ? AppColors.primaryLight
+                      : const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'Table ${request.tableNumber}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: _isBillRequest
+                        ? AppColors.primaryDark
+                        : AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ServiceRequestBadgeAtom(
+                  status: request.status,
+                  type: request.type,
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElapsedTimeAtom(
+                timestamp: request.requestedAt,
+                referenceTime: referenceTime,
+              ),
+            ],
+          ),
+          if (!_isBillRequest && hasReason) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: [
+                  const HugeIcon(
+                    icon: HugeIcons.strokeRoundedMessage01,
+                    size: 15,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      reason,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (_isBillRequest) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Guest requested the bill for Table ${request.tableNumber}.',
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.end,
+            children: [
+              if (request.status == ServiceRequestStatus.pending)
+                OutlinedButton(
+                  onPressed: _isAnyBusy ? null : onAcknowledge,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF1976D2),
+                    side: const BorderSide(color: Color(0xFF90CAF9)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                  ),
+                  child: isBusy
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text(
+                          'Acknowledge',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                ),
+              if (request.status == ServiceRequestStatus.pending ||
+                  request.status == ServiceRequestStatus.acknowledged)
+                OutlinedButton(
+                  onPressed: _isAnyBusy ? null : onComplete,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.success,
+                    side: const BorderSide(color: Color(0xFFA5D6A7)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                  ),
+                  child: isBusy
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text(
+                          'Complete',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                ),
+              if (_isBillRequest && onSettleTable != null)
+                ElevatedButton.icon(
+                  onPressed: _isAnyBusy ? null : onSettleTable,
+                  icon: isSettling
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
+                          ),
+                        )
+                      : const HugeIcon(
+                          icon: HugeIcons.strokeRoundedPayment01,
+                          size: 16,
+                        ),
+                  label: const Text(
+                    'Settle Table',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
