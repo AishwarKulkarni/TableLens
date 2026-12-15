@@ -19,5 +19,6 @@ class AppColors {
   static const menuInk = Color(0xFF302019);
   static const menuMuted = Color(0xFF6E5143);
   static const menuAccent = Color(0xFF943C28);
+  static const menuAccentLight = Color(0xFFF7E6E1);
   static const menuBorder = Color(0xFFE8D8C9);
 }

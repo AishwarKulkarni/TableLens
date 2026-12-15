@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../application/menu_cubit.dart';
 import '../../application/staff_auth_cubit.dart';
 import '../../application/staff_console_cubit.dart';
@@ -9,6 +10,8 @@ import '../../domain/entities/staff_user.dart';
 import '../atoms/app_colors.dart';
 import '../organisms/kitchen_order_queue_organism.dart';
 import '../organisms/service_request_feed_organism.dart';
+import '../organisms/staff_console_navigation_organism.dart';
+import '../organisms/staff_dashboard_organism.dart';
 import '../organisms/staff_sign_in_organism.dart';
 import '../organisms/table_qr_generator_organism.dart';
 import '../templates/staff_console_template.dart';
@@ -17,7 +20,7 @@ class StaffConsolePage extends StatefulWidget {
   final String tenantId;
   final Future<void> Function(String htmlContent)? onPrintQrHtml;
   final Future<void> Function(String filename, String htmlContent)?
-      onDownloadQrHtml;
+  onDownloadQrHtml;
 
   const StaffConsolePage({
     super.key,
@@ -31,9 +34,13 @@ class StaffConsolePage extends StatefulWidget {
 }
 
 class _StaffConsolePageState extends State<StaffConsolePage> {
-  StaffConsoleSection _section = StaffConsoleSection.kitchenQueue;
+  StaffConsoleSection _section = StaffConsoleSection.dashboard;
   bool _isRestoringSession = false;
   String? _watchingTenantId;
+
+  void _selectSection(StaffConsoleSection section) {
+    setState(() => _section = section);
+  }
 
   @override
   void initState() {
@@ -61,8 +68,9 @@ class _StaffConsolePageState extends State<StaffConsolePage> {
   }
 
   void _startWatchingForUser(StaffUser user) {
-    final effectiveTenant =
-        user.tenantId.isNotEmpty ? user.tenantId : widget.tenantId;
+    final effectiveTenant = user.tenantId.isNotEmpty
+        ? user.tenantId
+        : widget.tenantId;
     if (_watchingTenantId == effectiveTenant) return;
     _watchingTenantId = effectiveTenant;
     context.read<StaffConsoleCubit>().startWatching(tenantId: effectiveTenant);
@@ -97,6 +105,7 @@ class _StaffConsolePageState extends State<StaffConsolePage> {
               _startWatchingForUser(authState.staffUser!);
             } else if (authState.status == StaffAuthStatus.unauthenticated) {
               _watchingTenantId = null;
+              _section = StaffConsoleSection.dashboard;
             }
           },
         ),
@@ -111,7 +120,7 @@ class _StaffConsolePageState extends State<StaffConsolePage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(message),
-                  backgroundColor: AppColors.primaryDark,
+                  backgroundColor: AppColors.menuAccent,
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -128,10 +137,12 @@ class _StaffConsolePageState extends State<StaffConsolePage> {
           if (_isRestoringSession ||
               authState.status == StaffAuthStatus.initial) {
             return const Scaffold(
-              backgroundColor: AppColors.background,
+              backgroundColor: AppColors.menuCanvas,
               body: Center(
                 child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    AppColors.menuAccent,
+                  ),
                 ),
               ),
             );
@@ -139,19 +150,18 @@ class _StaffConsolePageState extends State<StaffConsolePage> {
 
           if (!authState.isAuthenticated) {
             return Scaffold(
-              backgroundColor: AppColors.background,
+              backgroundColor: AppColors.menuCanvas,
               body: StaffSignInOrganism(
                 profile: profile,
                 isLoading: authState.status == StaffAuthStatus.loading,
                 errorMessage: authState.errorMessage,
-                onClearError: () =>
-                    context.read<StaffAuthCubit>().clearError(),
+                onClearError: () => context.read<StaffAuthCubit>().clearError(),
                 onSignIn: (email, password) {
                   context.read<StaffAuthCubit>().signIn(
-                        email: email,
-                        password: password,
-                        tenantId: widget.tenantId,
-                      );
+                    email: email,
+                    password: password,
+                    tenantId: widget.tenantId,
+                  );
                 },
               ),
             );
@@ -163,8 +173,8 @@ class _StaffConsolePageState extends State<StaffConsolePage> {
           final effectiveSlug = staffUser.tenantSlug.isNotEmpty
               ? staffUser.tenantSlug
               : (widget.tenantId.isNotEmpty
-                  ? widget.tenantId
-                  : AppConfig.defaultTenantId);
+                    ? widget.tenantId
+                    : AppConfig.defaultTenantId);
           final watchingTenant =
               _watchingTenantId ??
               (staffUser.tenantId.isNotEmpty
@@ -172,62 +182,69 @@ class _StaffConsolePageState extends State<StaffConsolePage> {
                   : widget.tenantId);
 
           final body = switch (_section) {
+            StaffConsoleSection.dashboard => StaffDashboardOrganism(
+              activeOrders: consoleState.activeOrders,
+              pendingRequestCount: consoleState.pendingServiceRequestCount,
+              isLoading: consoleState.isLoading,
+              errorMessage: consoleState.errorMessage,
+              onRetry: () => context.read<StaffConsoleCubit>().startWatching(
+                tenantId: watchingTenant,
+              ),
+              onOpenKitchen: () =>
+                  _selectSection(StaffConsoleSection.kitchenQueue),
+              onOpenRequests: () =>
+                  _selectSection(StaffConsoleSection.serviceRequests),
+              onOpenQrCodes: () => _selectSection(StaffConsoleSection.qrCodes),
+            ),
             StaffConsoleSection.kitchenQueue => KitchenOrderQueueOrganism(
-                ordersGroupedByTable: consoleState.ordersGroupedByTable,
-                busyOrderIds: consoleState.busyOrderIds,
-                isLoading: consoleState.isLoading,
-                errorMessage: consoleState.errorMessage,
-                onAdvanceOrder: (order) => context
-                    .read<StaffConsoleCubit>()
-                    .advanceOrderStatus(order),
-                onRetry: () => context
-                    .read<StaffConsoleCubit>()
-                    .startWatching(tenantId: watchingTenant),
-                onDismissError: () =>
-                    context.read<StaffConsoleCubit>().dismissError(),
+              ordersGroupedByTable: consoleState.ordersGroupedByTable,
+              busyOrderIds: consoleState.busyOrderIds,
+              isLoading: consoleState.isLoading,
+              errorMessage: consoleState.errorMessage,
+              onAdvanceOrder: (order) =>
+                  context.read<StaffConsoleCubit>().advanceOrderStatus(order),
+              onRetry: () => context.read<StaffConsoleCubit>().startWatching(
+                tenantId: watchingTenant,
               ),
+              onDismissError: () =>
+                  context.read<StaffConsoleCubit>().dismissError(),
+            ),
             StaffConsoleSection.serviceRequests => ServiceRequestFeedOrganism(
-                requests: consoleState.activeServiceRequests,
-                busyRequestIds: consoleState.busyRequestIds,
-                busySettlementTables: consoleState.busySettlementTables,
-                isLoading: consoleState.isLoading,
-                errorMessage: consoleState.errorMessage,
-                onAcknowledge: (id) => context
-                    .read<StaffConsoleCubit>()
-                    .acknowledgeRequest(id),
-                onComplete: (id) =>
-                    context.read<StaffConsoleCubit>().completeRequest(id),
-                onSettleTable: (tableNumber, billRequestId) =>
-                    context.read<StaffConsoleCubit>().settleTable(
-                          tableNumber: tableNumber,
-                          billRequestId: billRequestId,
-                          tenantId: watchingTenant,
-                        ),
-                onRetry: () => context
-                    .read<StaffConsoleCubit>()
-                    .startWatching(tenantId: watchingTenant),
-                onDismissError: () =>
-                    context.read<StaffConsoleCubit>().dismissError(),
+              requests: consoleState.activeServiceRequests,
+              busyRequestIds: consoleState.busyRequestIds,
+              busySettlementTables: consoleState.busySettlementTables,
+              isLoading: consoleState.isLoading,
+              errorMessage: consoleState.errorMessage,
+              onAcknowledge: (id) =>
+                  context.read<StaffConsoleCubit>().acknowledgeRequest(id),
+              onComplete: (id) =>
+                  context.read<StaffConsoleCubit>().completeRequest(id),
+              onSettleTable: (tableNumber, billRequestId) =>
+                  context.read<StaffConsoleCubit>().settleTable(
+                    tableNumber: tableNumber,
+                    billRequestId: billRequestId,
+                    tenantId: watchingTenant,
+                  ),
+              onRetry: () => context.read<StaffConsoleCubit>().startWatching(
+                tenantId: watchingTenant,
               ),
+              onDismissError: () =>
+                  context.read<StaffConsoleCubit>().dismissError(),
+            ),
             StaffConsoleSection.qrCodes => TableQrGeneratorOrganism(
-                profile: effectiveProfile,
-                tenantSlug: effectiveSlug,
-                onPrintHtml: widget.onPrintQrHtml,
-                onDownloadHtml: widget.onDownloadQrHtml,
-              ),
+              profile: effectiveProfile,
+              tenantSlug: effectiveSlug,
+              onPrintHtml: widget.onPrintQrHtml,
+              onDownloadHtml: widget.onDownloadQrHtml,
+            ),
           };
 
           return StaffConsoleTemplate(
             profile: profile,
             staffUser: staffUser,
             activeSection: _section,
-            pendingServiceRequestCount:
-                consoleState.pendingServiceRequestCount,
-            onSelectSection: (section) {
-              setState(() {
-                _section = section;
-              });
-            },
+            pendingServiceRequestCount: consoleState.pendingServiceRequestCount,
+            onSelectSection: _selectSection,
             onSignOut: () => context.read<StaffAuthCubit>().signOut(),
             body: body,
           );

@@ -62,12 +62,12 @@ class _StaffSignInOrganismState extends State<StaffSignInOrganism> {
           child: Container(
             padding: const EdgeInsets.all(28),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.menuSurface,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: AppColors.menuBorder),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
+                  color: AppColors.menuInk.withValues(alpha: 0.06),
                   blurRadius: 20,
                   offset: const Offset(0, 8),
                 ),
@@ -87,9 +87,10 @@ class _StaffSignInOrganismState extends State<StaffSignInOrganism> {
                     restaurantName,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      fontFamily: 'Georgia',
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.menuInk,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -100,7 +101,7 @@ class _StaffSignInOrganismState extends State<StaffSignInOrganism> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: AppColors.menuMuted,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -144,14 +145,36 @@ class _StaffSignInOrganismState extends State<StaffSignInOrganism> {
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.email],
                     onChanged: (_) => widget.onClearError?.call(),
+                    style: const TextStyle(color: AppColors.menuInk),
                     decoration: InputDecoration(
                       labelText: 'Staff Email',
                       hintText: 'chef@restaurant.com',
+                      labelStyle: const TextStyle(color: AppColors.menuMuted),
+                      hintStyle: const TextStyle(color: AppColors.menuMuted),
+                      filled: true,
+                      fillColor: AppColors.menuCanvas,
                       prefixIcon: const HugeIcon(
                         icon: HugeIcons.strokeRoundedMail01,
+                        color: AppColors.menuMuted,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: AppColors.menuBorder,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: AppColors.menuBorder,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: AppColors.menuAccent,
+                          width: 1.5,
+                        ),
                       ),
                     ),
                     validator: (value) {
@@ -175,10 +198,15 @@ class _StaffSignInOrganismState extends State<StaffSignInOrganism> {
                     autofillHints: const [AutofillHints.password],
                     onChanged: (_) => widget.onClearError?.call(),
                     onFieldSubmitted: (_) => _submit(),
+                    style: const TextStyle(color: AppColors.menuInk),
                     decoration: InputDecoration(
                       labelText: 'Password',
+                      labelStyle: const TextStyle(color: AppColors.menuMuted),
+                      filled: true,
+                      fillColor: AppColors.menuCanvas,
                       prefixIcon: const HugeIcon(
                         icon: HugeIcons.strokeRoundedLockPassword,
+                        color: AppColors.menuMuted,
                       ),
                       suffixIcon: IconButton(
                         onPressed: () {
@@ -186,6 +214,7 @@ class _StaffSignInOrganismState extends State<StaffSignInOrganism> {
                             _obscurePassword = !_obscurePassword;
                           });
                         },
+                        color: AppColors.menuMuted,
                         icon: HugeIcon(
                           icon: _obscurePassword
                               ? HugeIcons.strokeRoundedView
@@ -197,6 +226,22 @@ class _StaffSignInOrganismState extends State<StaffSignInOrganism> {
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: AppColors.menuBorder,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: AppColors.menuBorder,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: AppColors.menuAccent,
+                          width: 1.5,
+                        ),
                       ),
                     ),
                     validator: (value) {
@@ -207,14 +252,13 @@ class _StaffSignInOrganismState extends State<StaffSignInOrganism> {
                     },
                   ),
                   const SizedBox(height: 24),
-                  ElevatedButton(
+                  FilledButton(
                     key: const Key('staff-sign-in-button'),
                     onPressed: widget.isLoading ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.menuAccent,
                       foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      minimumSize: const Size(0, 50),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),

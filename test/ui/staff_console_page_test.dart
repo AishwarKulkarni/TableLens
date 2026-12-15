@@ -10,7 +10,9 @@ import 'package:table_lens/data/repositories/supabase_staff_console_repository.d
 import 'package:table_lens/domain/entities/service_request.dart';
 import 'package:table_lens/domain/entities/table_order.dart';
 import 'package:table_lens/main.dart';
+import 'package:table_lens/ui/molecules/category_pill_molecule.dart';
 import 'package:table_lens/ui/organisms/staff_sign_in_organism.dart';
+import 'package:table_lens/ui/organisms/table_qr_generator_organism.dart';
 
 import '../helpers/fake_data_sources.dart';
 
@@ -96,9 +98,15 @@ void main() {
 
     expect(find.byType(StaffSignInOrganism), findsNothing);
     expect(find.textContaining('Chef Aarav'), findsOneWidget);
+    expect(find.text('Staff dashboard'), findsOneWidget);
+    expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.text('Kitchen Queue'), findsOneWidget);
     expect(find.text('Service Requests'), findsOneWidget);
     expect(find.text('Table QR Codes'), findsOneWidget);
+
+    await tester.tap(find.text('QR tools'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TableQrGeneratorOrganism), findsOneWidget);
   });
 
   testWidgets(
@@ -254,6 +262,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('1 table with open orders'), findsOneWidget);
+    await tester.tap(find.text('Open kitchen queue'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Table 5'), findsOneWidget);
     expect(find.text('Round 1'), findsOneWidget);
     expect(find.text('1x Old Delhi Butter Chicken'), findsOneWidget);
@@ -271,15 +283,15 @@ void main() {
     );
 
     // Filter chip checks
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Dispatched'));
+    await tester.tap(find.widgetWithText(CategoryPillMolecule, 'Dispatched'));
     await tester.pumpAndSettle();
     expect(find.text('No orders matching "Dispatched"'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'In Preparation'));
+    await tester.tap(find.widgetWithText(CategoryPillMolecule, 'In Preparation'));
     await tester.pumpAndSettle();
     expect(find.text('1x Old Delhi Butter Chicken'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+    await tester.tap(find.widgetWithText(CategoryPillMolecule, 'All'));
     await tester.pumpAndSettle();
 
     // Advance: In Preparation -> Served
@@ -389,7 +401,18 @@ void main() {
     // Badge shows 2 pending requests
     expect(find.text('2'), findsOneWidget);
 
-    await tester.tap(find.text('Service Requests'));
+    expect(find.text('2 pending'), findsOneWidget);
+
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Guest requests'));
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = const Size(1200, 900);
     await tester.pumpAndSettle();
 
     expect(find.text('Table 3'), findsOneWidget);
@@ -427,6 +450,11 @@ void main() {
 
     expect(find.text('No active service requests'), findsOneWidget);
     expect(find.textContaining('Settled 1 order for Table 7'), findsOneWidget);
+
+    await tester.tap(find.text('Overview'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 tables with open orders'), findsOneWidget);
+    expect(find.text('0 pending'), findsOneWidget);
 
     // Verify Kitchen Queue is also cleared for Table 7
     await tester.tap(find.text('Kitchen Queue'));

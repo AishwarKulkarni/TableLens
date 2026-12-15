@@ -5,8 +5,7 @@ import '../../domain/entities/restaurant_profile.dart';
 import '../../domain/entities/staff_user.dart';
 import '../atoms/app_colors.dart';
 import '../atoms/brand_logo_atom.dart';
-
-enum StaffConsoleSection { kitchenQueue, serviceRequests, qrCodes }
+import '../organisms/staff_console_navigation_organism.dart';
 
 class StaffConsoleTemplate extends StatelessWidget {
   final RestaurantProfile? profile;
@@ -33,20 +32,29 @@ class StaffConsoleTemplate extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 760;
+        final navigation = StaffConsoleNavigationOrganism(
+          activeSection: activeSection,
+          pendingRequestCount: pendingServiceRequestCount,
+          onSelectSection: onSelectSection,
+          isWide: isWide,
+        );
 
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: AppColors.menuCanvas,
           appBar: _buildAppBar(context, isWide: isWide),
           body: isWide
               ? Row(
                   children: [
-                    _buildNavigationRail(),
-                    const VerticalDivider(width: 1, color: AppColors.border),
+                    navigation,
+                    const VerticalDivider(
+                      width: 1,
+                      color: AppColors.menuBorder,
+                    ),
                     Expanded(child: body),
                   ],
                 )
               : body,
-          bottomNavigationBar: isWide ? null : _buildBottomNavigationBar(),
+          bottomNavigationBar: isWide ? null : navigation,
         );
       },
     );
@@ -75,13 +83,13 @@ class StaffConsoleTemplate extends StatelessWidget {
               ),
             )
           : null,
-      backgroundColor: AppColors.surface,
-      foregroundColor: AppColors.textPrimary,
+      backgroundColor: AppColors.menuSurface,
+      foregroundColor: AppColors.menuInk,
       elevation: 0,
       scrolledUnderElevation: 0,
       bottom: const PreferredSize(
         preferredSize: Size.fromHeight(1),
-        child: Divider(height: 1, color: AppColors.border),
+        child: Divider(height: 1, color: AppColors.menuBorder),
       ),
       titleSpacing: 16,
       title: Row(
@@ -98,9 +106,10 @@ class StaffConsoleTemplate extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                    fontFamily: 'Georgia',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.menuInk,
                   ),
                 ),
                 if (profile != null && profile!.location.isNotEmpty)
@@ -110,7 +119,7 @@ class StaffConsoleTemplate extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: AppColors.menuMuted,
                     ),
                   ),
               ],
@@ -124,8 +133,11 @@ class StaffConsoleTemplate extends StatelessWidget {
             margin: const EdgeInsets.symmetric(vertical: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.primaryLight,
+              color: AppColors.menuAccentLight,
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: AppColors.menuAccent.withValues(alpha: 0.3),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -133,15 +145,20 @@ class StaffConsoleTemplate extends StatelessWidget {
                 const HugeIcon(
                   icon: HugeIcons.strokeRoundedIdVerified,
                   size: 16,
-                  color: AppColors.primaryDark,
+                  color: AppColors.menuAccent,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  '$displayName • ${staffUser.role.name}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryDark,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 200),
+                  child: Text(
+                    '$displayName • ${staffUser.role.name}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.menuAccent,
+                    ),
                   ),
                 ),
               ],
@@ -151,16 +168,23 @@ class StaffConsoleTemplate extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Chip(
-              label: Text(
-                displayName,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primaryDark,
+              label: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 80),
+                child: Text(
+                  displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.menuAccent,
+                  ),
                 ),
               ),
-              backgroundColor: AppColors.primaryLight,
-              side: BorderSide.none,
+              backgroundColor: AppColors.menuAccentLight,
+              side: BorderSide(
+                color: AppColors.menuAccent.withValues(alpha: 0.3),
+              ),
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
             ),
@@ -168,97 +192,29 @@ class StaffConsoleTemplate extends StatelessWidget {
         const SizedBox(width: 8),
         Padding(
           padding: const EdgeInsets.only(right: 12),
-          child: TextButton.icon(
-            key: const Key('staff-sign-out-button'),
-            onPressed: onSignOut,
-            icon: const HugeIcon(
-              icon: HugeIcons.strokeRoundedLogout01,
-              size: 18,
-            ),
-            label: isWide ? const Text('Sign Out') : const SizedBox.shrink(),
-            style: TextButton.styleFrom(foregroundColor: AppColors.textPrimary),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildServiceIcon({required bool selected}) {
-    final icon = HugeIcon(
-      icon: selected
-          ? HugeIcons.strokeRoundedNotification03
-          : HugeIcons.strokeRoundedNotification01,
-    );
-    if (pendingServiceRequestCount <= 0) {
-      return icon;
-    }
-    return Badge(
-      label: Text('$pendingServiceRequestCount'),
-      backgroundColor: AppColors.primary,
-      child: icon,
-    );
-  }
-
-  Widget _buildNavigationRail() {
-    return NavigationRail(
-      selectedIndex: activeSection.index,
-      onDestinationSelected: (idx) =>
-          onSelectSection(StaffConsoleSection.values[idx]),
-      labelType: NavigationRailLabelType.all,
-      backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.primaryLight,
-      selectedIconTheme: const IconThemeData(color: AppColors.primaryDark),
-      selectedLabelTextStyle: const TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.bold,
-        color: AppColors.primaryDark,
-      ),
-      unselectedLabelTextStyle: const TextStyle(
-        fontSize: 12,
-        color: AppColors.textSecondary,
-      ),
-      destinations: [
-        const NavigationRailDestination(
-          icon: HugeIcon(icon: HugeIcons.strokeRoundedChefHat),
-          selectedIcon: HugeIcon(icon: HugeIcons.strokeRoundedChefHat),
-          label: Text('Kitchen Queue'),
-        ),
-        NavigationRailDestination(
-          icon: _buildServiceIcon(selected: false),
-          selectedIcon: _buildServiceIcon(selected: true),
-          label: const Text('Service Requests'),
-        ),
-        const NavigationRailDestination(
-          icon: HugeIcon(icon: HugeIcons.strokeRoundedQrCode),
-          selectedIcon: HugeIcon(icon: HugeIcons.strokeRoundedQrCode),
-          label: Text('Table QR Codes'),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBottomNavigationBar() {
-    return NavigationBar(
-      selectedIndex: activeSection.index,
-      onDestinationSelected: (idx) =>
-          onSelectSection(StaffConsoleSection.values[idx]),
-      backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.primaryLight,
-      destinations: [
-        const NavigationDestination(
-          icon: HugeIcon(icon: HugeIcons.strokeRoundedChefHat),
-          selectedIcon: HugeIcon(icon: HugeIcons.strokeRoundedChefHat),
-          label: 'Kitchen Queue',
-        ),
-        NavigationDestination(
-          icon: _buildServiceIcon(selected: false),
-          selectedIcon: _buildServiceIcon(selected: true),
-          label: 'Service Requests',
-        ),
-        const NavigationDestination(
-          icon: HugeIcon(icon: HugeIcons.strokeRoundedQrCode),
-          selectedIcon: HugeIcon(icon: HugeIcons.strokeRoundedQrCode),
-          label: 'Table QR Codes',
+          child: isWide
+              ? TextButton.icon(
+                  key: const Key('staff-sign-out-button'),
+                  onPressed: onSignOut,
+                  icon: const HugeIcon(
+                    icon: HugeIcons.strokeRoundedLogout01,
+                    size: 18,
+                  ),
+                  label: const Text('Sign Out'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.menuInk,
+                  ),
+                )
+              : IconButton(
+                  key: const Key('staff-sign-out-button'),
+                  tooltip: 'Sign out',
+                  onPressed: onSignOut,
+                  icon: const HugeIcon(
+                    icon: HugeIcons.strokeRoundedLogout01,
+                    color: AppColors.menuInk,
+                    size: 18,
+                  ),
+                ),
         ),
       ],
     );

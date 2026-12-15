@@ -37,17 +37,17 @@ class ServiceRequestTileMolecule extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.menuSurface,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: _isBillRequest
-              ? AppColors.primary.withValues(alpha: 0.45)
-              : AppColors.border,
+              ? AppColors.menuAccent.withValues(alpha: 0.45)
+              : AppColors.menuBorder,
           width: _isBillRequest ? 1.5 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: AppColors.menuInk.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -56,7 +56,10 @@ class ServiceRequestTileMolecule extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -65,29 +68,43 @@ class ServiceRequestTileMolecule extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: _isBillRequest
-                      ? AppColors.primaryLight
-                      : const Color(0xFFF3F4F6),
+                      ? AppColors.menuAccentLight
+                      : AppColors.menuCanvas,
                   borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'Table ${request.tableNumber}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
+                  border: Border.all(
                     color: _isBillRequest
-                        ? AppColors.primaryDark
-                        : AppColors.textPrimary,
+                        ? AppColors.menuAccent.withValues(alpha: 0.3)
+                        : AppColors.menuBorder,
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ServiceRequestBadgeAtom(
-                  status: request.status,
-                  type: request.type,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    HugeIcon(
+                      icon: HugeIcons.strokeRoundedTableRound,
+                      size: 14,
+                      color: _isBillRequest
+                          ? AppColors.menuAccent
+                          : AppColors.menuInk,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'Table ${request.tableNumber}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: _isBillRequest
+                            ? AppColors.menuAccent
+                            : AppColors.menuInk,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
+              ServiceRequestBadgeAtom(
+                status: request.status,
+                type: request.type,
+              ),
               ElapsedTimeAtom(
                 timestamp: request.requestedAt,
                 referenceTime: referenceTime,
@@ -99,16 +116,16 @@ class ServiceRequestTileMolecule extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.background,
+                color: AppColors.menuCanvas,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: AppColors.menuBorder),
               ),
               child: Row(
                 children: [
                   const HugeIcon(
                     icon: HugeIcons.strokeRoundedMessage01,
                     size: 15,
-                    color: AppColors.textSecondary,
+                    color: AppColors.menuMuted,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -117,7 +134,7 @@ class ServiceRequestTileMolecule extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.textPrimary,
+                        color: AppColors.menuInk,
                       ),
                     ),
                   ),
@@ -131,7 +148,7 @@ class ServiceRequestTileMolecule extends StatelessWidget {
               'Guest requested the bill for Table ${request.tableNumber}.',
               style: const TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: AppColors.menuMuted,
               ),
             ),
           ],
@@ -145,10 +162,10 @@ class ServiceRequestTileMolecule extends StatelessWidget {
                 OutlinedButton(
                   onPressed: _isAnyBusy ? null : onAcknowledge,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1976D2),
-                    side: const BorderSide(color: Color(0xFF90CAF9)),
+                    foregroundColor: AppColors.menuInk,
+                    side: const BorderSide(color: AppColors.menuBorder),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -177,7 +194,7 @@ class ServiceRequestTileMolecule extends StatelessWidget {
                     foregroundColor: AppColors.success,
                     side: const BorderSide(color: Color(0xFFA5D6A7)),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -199,7 +216,7 @@ class ServiceRequestTileMolecule extends StatelessWidget {
                         ),
                 ),
               if (_isBillRequest && onSettleTable != null)
-                ElevatedButton.icon(
+                FilledButton.icon(
                   onPressed: _isAnyBusy ? null : onSettleTable,
                   icon: isSettling
                       ? const SizedBox(
@@ -220,12 +237,11 @@ class ServiceRequestTileMolecule extends StatelessWidget {
                     'Settle Table',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.menuAccent,
                     foregroundColor: Colors.white,
-                    elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,

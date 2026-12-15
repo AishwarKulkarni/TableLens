@@ -149,41 +149,63 @@ class _ServiceRequestModalOrganismState
         color: AppColors.menuSurface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_isSubmitted)
-              _buildSuccessFeedback()
-            else ...[
-              _buildHeader(),
-              if (widget.onRetrySync != null)
-                MaterialBanner(
-                  content: const Text('Service requests may be out of date.'),
-                  actions: [
-                    TextButton(
-                      onPressed: widget.onRetrySync,
-                      child: const Text('Retry'),
+      child: _isSubmitted
+          ? SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+              child: _buildSuccessFeedback(),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildHeader(),
+                const Divider(height: 1, color: AppColors.menuBorder),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.onRetrySync != null)
+                          MaterialBanner(
+                            backgroundColor: AppColors.menuCanvas,
+                            dividerColor: AppColors.menuBorder,
+                            content: const Text(
+                              'Service requests may be out of date.',
+                              style: TextStyle(color: AppColors.menuInk),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: widget.onRetrySync,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.menuAccent,
+                                ),
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        if (activeError != null) ...[
+                          if (widget.onRetrySync != null)
+                            const SizedBox(height: 12),
+                          _buildErrorBanner(activeError),
+                        ],
+                        if (widget.activeRequests.isNotEmpty) ...[
+                          if (activeError != null || widget.onRetrySync != null)
+                            const SizedBox(height: 16),
+                          _buildActiveRequestsSection(),
+                          const SizedBox(height: 16),
+                        ] else if (activeError != null ||
+                            widget.onRetrySync != null)
+                          const SizedBox(height: 16),
+                        _buildCallWaiterSection(busy: busy),
+                        const SizedBox(height: 16),
+                        _buildRequestBillSection(busy: busy),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              if (activeError != null) ...[
-                const SizedBox(height: 12),
-                _buildErrorBanner(activeError),
               ],
-              if (widget.activeRequests.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _buildActiveRequestsSection(),
-              ],
-              const SizedBox(height: 20),
-              _buildCallWaiterSection(busy: busy),
-              const SizedBox(height: 16),
-              _buildRequestBillSection(busy: busy),
-            ],
-          ],
-        ),
-      ),
+            ),
     );
   }
 
@@ -227,9 +249,9 @@ class _ServiceRequestModalOrganismState
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.menuCanvas,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.menuBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,7 +261,7 @@ class _ServiceRequestModalOrganismState
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: AppColors.menuInk,
             ),
           ),
           const SizedBox(height: 8),
@@ -259,7 +281,7 @@ class _ServiceRequestModalOrganismState
               ServiceRequestStatus.pending => AppColors.warning,
               ServiceRequestStatus.acknowledged => const Color(0xFF1976D2),
               ServiceRequestStatus.completed => AppColors.success,
-              ServiceRequestStatus.cancelled => AppColors.textSecondary,
+              ServiceRequestStatus.cancelled => AppColors.menuMuted,
             };
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -274,7 +296,7 @@ class _ServiceRequestModalOrganismState
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: AppColors.menuInk,
                           ),
                         ),
                         Text(
@@ -292,6 +314,9 @@ class _ServiceRequestModalOrganismState
                       widget.onCancelRequest != null)
                     TextButton(
                       onPressed: () => widget.onCancelRequest!(req.id),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.menuAccent,
+                      ),
                       child: const Text('Cancel'),
                     ),
                 ],
@@ -304,43 +329,60 @@ class _ServiceRequestModalOrganismState
   }
 
   Widget _buildHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Service Request',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Table ${widget.tableNumber}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(18, 8, 8, 8),
+      child: Row(
+        children: [
+          Text(
+            'Service Request',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: AppColors.menuInk,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
-        IconButton(
-          onPressed: () {
-            (widget.onClose ?? () => Navigator.of(context).maybePop())();
-          },
-          icon: const HugeIcon(
-            icon: HugeIcons.strokeRoundedCancel01,
-            color: AppColors.textSecondary,
+          if (widget.tableNumber.isNotEmpty) ...[
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.menuSurface,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.menuAccent),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const HugeIcon(
+                    icon: HugeIcons.strokeRoundedTableRound,
+                    color: AppColors.menuAccent,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    'T${widget.tableNumber}',
+                    style: const TextStyle(
+                      color: AppColors.menuInk,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const Spacer(),
+          IconButton(
+            onPressed: () {
+              (widget.onClose ?? () => Navigator.of(context).maybePop())();
+            },
+            icon: const HugeIcon(
+              icon: HugeIcons.strokeRoundedCancel01,
+              color: AppColors.menuMuted,
+            ),
+            tooltip: 'Close',
           ),
-          tooltip: 'Close',
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -348,9 +390,9 @@ class _ServiceRequestModalOrganismState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: AppColors.menuCanvas,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.menuBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,13 +401,13 @@ class _ServiceRequestModalOrganismState
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: AppColors.primaryLight,
+                decoration: BoxDecoration(
+                  color: AppColors.menuAccent.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: const HugeIcon(
                   icon: HugeIcons.strokeRoundedNotification03,
-                  color: AppColors.primary,
+                  color: AppColors.menuAccent,
                   size: 20,
                 ),
               ),
@@ -379,7 +421,7 @@ class _ServiceRequestModalOrganismState
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: AppColors.menuInk,
                       ),
                     ),
                     SizedBox(height: 2),
@@ -387,7 +429,7 @@ class _ServiceRequestModalOrganismState
                       'Select a reason or call directly:',
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: AppColors.menuMuted,
                       ),
                     ),
                   ],
@@ -411,15 +453,18 @@ class _ServiceRequestModalOrganismState
                           _selectedReason = selected ? reason : null;
                         });
                       },
-                selectedColor: AppColors.primaryLight,
-                backgroundColor: Colors.white,
+                selectedColor: AppColors.menuAccent.withValues(alpha: 0.14),
+                backgroundColor: AppColors.menuSurface,
                 labelStyle: TextStyle(
                   fontSize: 13,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                  color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                  color: isSelected ? AppColors.menuAccent : AppColors.menuInk,
                 ),
                 side: BorderSide(
-                  color: isSelected ? AppColors.primary : AppColors.border,
+                  color: isSelected
+                      ? AppColors.menuAccent
+                      : AppColors.menuBorder,
+                  width: isSelected ? 1.5 : 1.0,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
@@ -429,9 +474,10 @@ class _ServiceRequestModalOrganismState
                     ? const HugeIcon(
                         icon: HugeIcons.strokeRoundedTick01,
                         size: 16,
+                        color: AppColors.menuAccent,
                       )
                     : null,
-                checkmarkColor: AppColors.primary,
+                checkmarkColor: AppColors.menuAccent,
               );
             }).toList(),
           ),
@@ -441,10 +487,10 @@ class _ServiceRequestModalOrganismState
             child: ElevatedButton(
               onPressed: busy ? null : _handleCallWaiter,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: AppColors.menuAccent,
                 foregroundColor: Colors.white,
                 elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 13),
+                minimumSize: const Size(0, 50),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -471,10 +517,12 @@ class _ServiceRequestModalOrganismState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isHighlighted ? const Color(0xFFFBF6F9) : AppColors.background,
+        color: isHighlighted
+            ? AppColors.menuAccent.withValues(alpha: 0.08)
+            : AppColors.menuCanvas,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isHighlighted ? AppColors.primary : AppColors.border,
+          color: isHighlighted ? AppColors.menuAccent : AppColors.menuBorder,
           width: isHighlighted ? 1.5 : 1.0,
         ),
       ),
@@ -487,13 +535,15 @@ class _ServiceRequestModalOrganismState
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: isHighlighted
-                      ? AppColors.primaryLight
-                      : const Color(0xFFE2E4E9),
+                      ? AppColors.menuAccent.withValues(alpha: 0.12)
+                      : AppColors.menuBorder.withValues(alpha: 0.6),
                   shape: BoxShape.circle,
                 ),
                 child: HugeIcon(
                   icon: HugeIcons.strokeRoundedInvoice01,
-                  color: isHighlighted ? AppColors.primary : AppColors.charcoal,
+                  color: isHighlighted
+                      ? AppColors.menuAccent
+                      : AppColors.menuInk,
                   size: 20,
                 ),
               ),
@@ -507,7 +557,7 @@ class _ServiceRequestModalOrganismState
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: AppColors.menuInk,
                       ),
                     ),
                     SizedBox(height: 2),
@@ -515,7 +565,7 @@ class _ServiceRequestModalOrganismState
                       'Ready to wrap up your meal?',
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: AppColors.menuMuted,
                       ),
                     ),
                   ],
@@ -528,7 +578,7 @@ class _ServiceRequestModalOrganismState
             'Staff will bring the physical check to Table ${widget.tableNumber}.',
             style: const TextStyle(
               fontSize: 13,
-              color: AppColors.textSecondary,
+              color: AppColors.menuMuted,
               height: 1.3,
             ),
           ),
@@ -546,9 +596,16 @@ class _ServiceRequestModalOrganismState
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.charcoal,
-                side: const BorderSide(color: AppColors.charcoal, width: 1.2),
-                padding: const EdgeInsets.symmetric(vertical: 13),
+                foregroundColor: isHighlighted
+                    ? AppColors.menuAccent
+                    : AppColors.menuInk,
+                side: BorderSide(
+                  color: isHighlighted
+                      ? AppColors.menuAccent
+                      : AppColors.menuInk,
+                  width: 1.2,
+                ),
+                minimumSize: const Size(0, 50),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -585,7 +642,7 @@ class _ServiceRequestModalOrganismState
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: AppColors.menuInk,
             ),
           ),
           const SizedBox(height: 8),
@@ -594,7 +651,7 @@ class _ServiceRequestModalOrganismState
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 14,
-              color: AppColors.textSecondary,
+              color: AppColors.menuMuted,
               height: 1.4,
             ),
           ),
@@ -605,7 +662,7 @@ class _ServiceRequestModalOrganismState
               (widget.onClose ?? () => Navigator.of(context).maybePop())();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: AppColors.menuAccent,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),

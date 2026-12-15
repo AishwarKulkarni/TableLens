@@ -218,11 +218,11 @@ class TableLensApp extends StatelessWidget {
             theme: ThemeData(
               useMaterial3: true,
               colorScheme: ColorScheme.fromSeed(
-                seedColor: AppColors.primary,
-                primary: AppColors.primary,
-                surface: AppColors.surface,
+                seedColor: AppColors.menuAccent,
+                primary: AppColors.menuAccent,
+                surface: AppColors.menuSurface,
               ),
-              scaffoldBackgroundColor: AppColors.background,
+              scaffoldBackgroundColor: AppColors.menuCanvas,
               fontFamily: 'Roboto',
             ),
             initialRoute: effectiveInitialRoute,

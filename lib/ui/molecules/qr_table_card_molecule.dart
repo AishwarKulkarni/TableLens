@@ -26,12 +26,12 @@ class QrTableCardMolecule extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.menuSurface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.menuBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: AppColors.menuInk.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -53,9 +53,10 @@ class QrTableCardMolecule extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
+                        fontFamily: 'Georgia',
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: AppColors.menuInk,
                       ),
                     ),
                     if (profile.location.isNotEmpty)
@@ -65,7 +66,7 @@ class QrTableCardMolecule extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: AppColors.menuMuted,
                         ),
                       ),
                   ],
@@ -77,15 +78,18 @@ class QrTableCardMolecule extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
-              color: AppColors.primaryLight,
+              color: AppColors.menuAccentLight,
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: AppColors.menuAccent.withValues(alpha: 0.3),
+              ),
             ),
             child: Text(
               'Table $tableLabel',
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: AppColors.primaryDark,
+                color: AppColors.menuAccent,
               ),
             ),
           ),
@@ -95,7 +99,7 @@ class QrTableCardMolecule extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: AppColors.menuBorder),
             ),
             child: QrCodeAtom(
               matrix: matrix,
@@ -109,7 +113,7 @@ class QrTableCardMolecule extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: AppColors.menuInk,
             ),
           ),
           const SizedBox(height: 4),
@@ -120,7 +124,7 @@ class QrTableCardMolecule extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 10,
-              color: AppColors.textSecondary,
+              color: AppColors.menuMuted,
             ),
           ),
         ],

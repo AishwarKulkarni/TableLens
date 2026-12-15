@@ -35,13 +35,13 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
   Color get _advanceButtonColor {
     switch (order.status) {
       case OrderStatus.dispatched:
-        return const Color(0xFF1976D2);
+        return AppColors.menuAccent;
       case OrderStatus.inPreparation:
         return AppColors.success;
       case OrderStatus.served:
-        return AppColors.charcoal;
+        return AppColors.menuInk;
       case OrderStatus.paid:
-        return AppColors.textSecondary;
+        return AppColors.menuMuted;
     }
   }
 
@@ -52,9 +52,9 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: AppColors.menuCanvas,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.menuBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -66,7 +66,7 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: AppColors.menuInk,
                 ),
               ),
               const SizedBox(width: 8),
@@ -78,7 +78,7 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
               ),
             ],
           ),
-          const Divider(height: 18, color: AppColors.border),
+          const Divider(height: 18, color: AppColors.menuBorder),
           ...order.items.map(
             (item) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -94,7 +94,7 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: AppColors.menuInk,
                           ),
                         ),
                         if (item.selectedModifiers.isNotEmpty) ...[
@@ -105,7 +105,7 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
                                 .join(' • '),
                             style: const TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: AppColors.menuMuted,
                             ),
                           ),
                         ],
@@ -117,7 +117,7 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12,
                               fontStyle: FontStyle.italic,
-                              color: AppColors.primaryDark,
+                              color: AppColors.menuAccent,
                             ),
                           ),
                         ],
@@ -125,12 +125,19 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  PriceTagAtom(price: item.totalPrice),
+                  PriceTagAtom(
+                    price: item.totalPrice,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.menuInk,
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
-          const Divider(height: 18, color: AppColors.border),
+          const Divider(height: 18, color: AppColors.menuBorder),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -139,7 +146,7 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: AppColors.menuMuted,
                 ),
               ),
               PriceTagAtom(
@@ -147,22 +154,21 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: AppColors.menuInk,
                 ),
               ),
             ],
           ),
           if (buttonLabel != null) ...[
             const SizedBox(height: 12),
-            ElevatedButton(
+            FilledButton(
               onPressed: isBusy ? null : onAdvance,
-              style: ElevatedButton.styleFrom(
+              style: FilledButton.styleFrom(
                 backgroundColor: _advanceButtonColor,
                 foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 11),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
               child: isBusy

@@ -44,7 +44,7 @@ class ElapsedTimeAtom extends StatelessWidget {
         const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: AppColors.textSecondary,
+          color: AppColors.menuMuted,
         );
 
     return Row(
@@ -54,7 +54,7 @@ class ElapsedTimeAtom extends StatelessWidget {
           HugeIcon(
             icon: HugeIcons.strokeRoundedClock01,
             size: (effectiveStyle.fontSize ?? 12) + 1,
-            color: effectiveStyle.color ?? AppColors.textSecondary,
+            color: effectiveStyle.color ?? AppColors.menuMuted,
           ),
           const SizedBox(width: 4),
         ],

@@ -43,7 +43,7 @@ class BrandLogoAtom extends StatelessWidget {
 
   Widget _fallbackPlaceholder(double size) {
     return Container(
-      color: Colors.white,
+      color: AppColors.menuSurface,
       padding: EdgeInsets.all(size * 0.12),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -54,7 +54,7 @@ class BrandLogoAtom extends StatelessWidget {
             HugeIcon(
               icon: HugeIcons.strokeRoundedRestaurant01,
               size: size * 0.35,
-              color: AppColors.primary,
+              color: AppColors.menuAccent,
             ),
             const SizedBox(height: 2),
             Text(
@@ -63,7 +63,7 @@ class BrandLogoAtom extends StatelessWidget {
                 fontSize: size * 0.11,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.5,
-                color: AppColors.textPrimary,
+                color: AppColors.menuInk,
               ),
             ),
           ],

@@ -37,7 +37,7 @@ class PriceTagAtom extends StatelessWidget {
           const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: AppColors.textSecondary,
+            color: AppColors.menuMuted,
             letterSpacing: 0.2,
           ),
     );

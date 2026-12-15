@@ -69,25 +69,31 @@ class CartOverlayOrganism extends StatelessWidget {
 
                     if (tableNumber.isNotEmpty) ...[
                       SizedBox(width: 10),
+                      const SizedBox(width: 10),
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.menuSurface,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: AppColors.menuAccent),
                         ),
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            HugeIcon(
+                            const HugeIcon(
                               icon: HugeIcons.strokeRoundedTableRound,
                               color: AppColors.menuAccent,
-                              size: 18,
+                              size: 16,
                             ),
-                            SizedBox(width: 5),
+                            const SizedBox(width: 5),
                             Text(
                               'T$tableNumber',
                               style: const TextStyle(
                                 color: AppColors.menuInk,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),

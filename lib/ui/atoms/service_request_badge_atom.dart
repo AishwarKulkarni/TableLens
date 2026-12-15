@@ -33,8 +33,8 @@ class ServiceRequestBadgeAtom extends StatelessWidget {
 
   Widget _buildTypeBadge(ServiceRequestType requestType) {
     final isBill = requestType == ServiceRequestType.requestCheck;
-    final fg = isBill ? AppColors.primaryDark : AppColors.charcoal;
-    final bg = isBill ? AppColors.primaryLight : const Color(0xFFF3F4F6);
+    final fg = isBill ? AppColors.menuAccent : AppColors.menuInk;
+    final bg = isBill ? AppColors.menuAccentLight : AppColors.menuCanvas;
     final icon = isBill
         ? HugeIcons.strokeRoundedInvoice01
         : HugeIcons.strokeRoundedNotification03;
@@ -90,8 +90,8 @@ class ServiceRequestBadgeAtom extends StatelessWidget {
       ServiceRequestStatus.cancelled => (
         'Cancelled',
         HugeIcons.strokeRoundedCancelCircle,
-        AppColors.textSecondary,
-        const Color(0xFFF3F4F6),
+        AppColors.menuMuted,
+        AppColors.menuCanvas,
       ),
     };
 

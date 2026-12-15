@@ -92,7 +92,7 @@ class ServiceRequestFeedOrganism extends StatelessWidget {
     if (isLoading && orderedRequests.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+          valueColor: AlwaysStoppedAnimation<Color>(AppColors.menuAccent),
         ),
       );
     }
@@ -107,7 +107,7 @@ class ServiceRequestFeedOrganism extends StatelessWidget {
               HugeIcon(
                 icon: HugeIcons.strokeRoundedNotification01,
                 size: 48,
-                color: AppColors.textMuted,
+                color: AppColors.menuMuted,
               ),
               SizedBox(height: 12),
               Text(
@@ -115,14 +115,14 @@ class ServiceRequestFeedOrganism extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: AppColors.menuInk,
                 ),
                 textAlign: TextAlign.center,
               ),
               SizedBox(height: 4),
               Text(
                 'Waiter calls and bill requests from guests will appear here.',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 13, color: AppColors.menuMuted),
                 textAlign: TextAlign.center,
               ),
             ],

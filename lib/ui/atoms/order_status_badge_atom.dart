@@ -49,7 +49,7 @@ class OrderStatusBadgeAtom extends StatelessWidget {
       case OrderStatus.served:
         return AppColors.success;
       case OrderStatus.paid:
-        return AppColors.textSecondary;
+        return AppColors.menuMuted;
     }
   }
 
@@ -62,7 +62,7 @@ class OrderStatusBadgeAtom extends StatelessWidget {
       case OrderStatus.served:
         return const Color(0xFFE8F5E9);
       case OrderStatus.paid:
-        return const Color(0xFFF3F4F6);
+        return AppColors.menuCanvas;
     }
   }
 

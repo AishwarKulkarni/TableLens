@@ -4,6 +4,7 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../domain/entities/table_order.dart';
 import '../atoms/app_colors.dart';
 import '../atoms/price_tag_atom.dart';
+import '../molecules/category_pill_molecule.dart';
 import '../molecules/staff_order_round_card_molecule.dart';
 
 enum _QueueStatusFilter { all, dispatched, inPreparation, served }
@@ -82,27 +83,14 @@ class _KitchenOrderQueueOrganismState extends State<KitchenOrderQueueOrganism> {
             runSpacing: 8,
             children: _QueueStatusFilter.values.map((filter) {
               final selected = _filter == filter;
-              return ChoiceChip(
-                label: Text(_filterLabel(filter)),
-                selected: selected,
-                onSelected: (_) {
+              return CategoryPillMolecule(
+                label: _filterLabel(filter),
+                isSelected: selected,
+                onTap: () {
                   setState(() {
                     _filter = filter;
                   });
                 },
-                selectedColor: AppColors.primaryLight,
-                backgroundColor: AppColors.surface,
-                labelStyle: TextStyle(
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                  color: selected
-                      ? AppColors.primaryDark
-                      : AppColors.textPrimary,
-                ),
-                side: BorderSide(
-                  color: selected ? AppColors.primary : AppColors.border,
-                ),
-                showCheckmark: false,
               );
             }).toList(),
           ),
@@ -126,7 +114,7 @@ class _KitchenOrderQueueOrganismState extends State<KitchenOrderQueueOrganism> {
     if (widget.isLoading && widget.ordersGroupedByTable.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+          valueColor: AlwaysStoppedAnimation<Color>(AppColors.menuAccent),
         ),
       );
     }
@@ -144,7 +132,7 @@ class _KitchenOrderQueueOrganismState extends State<KitchenOrderQueueOrganism> {
               const HugeIcon(
                 icon: HugeIcons.strokeRoundedChefHat,
                 size: 48,
-                color: AppColors.textMuted,
+                color: AppColors.menuMuted,
               ),
               const SizedBox(height: 12),
               Text(
@@ -154,7 +142,7 @@ class _KitchenOrderQueueOrganismState extends State<KitchenOrderQueueOrganism> {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: AppColors.menuInk,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -165,7 +153,7 @@ class _KitchenOrderQueueOrganismState extends State<KitchenOrderQueueOrganism> {
                     : 'New guest rounds will appear here in real time.',
                 style: const TextStyle(
                   fontSize: 13,
-                  color: AppColors.textSecondary,
+                  color: AppColors.menuMuted,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -253,12 +241,12 @@ class _TableSessionGroupCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.menuSurface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.menuBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: AppColors.menuInk.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -275,16 +263,30 @@ class _TableSessionGroupCard extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
+                  color: AppColors.menuAccentLight,
                   borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'Table $tableNumber',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryDark,
+                  border: Border.all(
+                    color: AppColors.menuAccent.withValues(alpha: 0.3),
                   ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const HugeIcon(
+                      icon: HugeIcons.strokeRoundedTableRound,
+                      size: 16,
+                      color: AppColors.menuAccent,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Table $tableNumber',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.menuAccent,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 8),
@@ -293,7 +295,7 @@ class _TableSessionGroupCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: AppColors.menuMuted,
                 ),
               ),
               const Spacer(),
@@ -304,7 +306,7 @@ class _TableSessionGroupCard extends StatelessWidget {
                     'Active Total',
                     style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: AppColors.menuMuted,
                     ),
                   ),
                   PriceTagAtom(
@@ -312,7 +314,7 @@ class _TableSessionGroupCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: AppColors.menuInk,
                     ),
                   ),
                 ],
