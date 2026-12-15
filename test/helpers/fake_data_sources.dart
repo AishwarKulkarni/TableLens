@@ -853,6 +853,7 @@ class FakeStaffRemoteDataSource implements StaffRemoteDataSource {
   bool shouldThrowOnAuth;
   bool shouldThrowOnMutation;
   bool shouldThrowOnStream;
+  String? lastSignUpEmail;
 
   final Map<String, _SeededStaffCredential> _credentials = {};
   StaffUserDto? _currentUser;
@@ -1067,6 +1068,14 @@ class FakeStaffRemoteDataSource implements StaffRemoteDataSource {
     }
     _currentUser = credential.user;
     return credential.user;
+  }
+
+  @override
+  Future<void> signUp({required String email, required String password}) async {
+    if (shouldThrowOnAuth) {
+      throw StateError('Authentication service unavailable.');
+    }
+    lastSignUpEmail = email;
   }
 
   @override

@@ -2,6 +2,7 @@ import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'application/cart_cubit.dart';
 import 'application/menu_cubit.dart';
@@ -23,11 +24,13 @@ import 'domain/repositories/order_repository.dart';
 import 'domain/repositories/staff_auth_repository.dart';
 import 'domain/repositories/staff_console_repository.dart';
 import 'ui/atoms/app_colors.dart';
+import 'ui/atoms/app_typography.dart';
 import 'ui/pages/menu_page.dart';
 import 'ui/pages/staff_console_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
   configureAppUrlStrategy();
 
   final initialSession = TenantUrlResolver.resolve(Uri.base);
@@ -223,7 +226,8 @@ class TableLensApp extends StatelessWidget {
                 surface: AppColors.menuSurface,
               ),
               scaffoldBackgroundColor: AppColors.menuCanvas,
-              fontFamily: 'Roboto',
+              fontFamily: AppTypography.bodyFamily,
+              textTheme: AppTypography.textTheme,
             ),
             initialRoute: effectiveInitialRoute,
             onGenerateInitialRoutes: (initialRouteName) => [

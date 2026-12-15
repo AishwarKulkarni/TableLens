@@ -22,6 +22,11 @@ class _ThrowingAuthExceptionRepo implements StaffAuthRepository {
   }
 
   @override
+  Future<void> signUp({required String email, required String password}) async {
+    throw const AuthException('Sign up is unavailable');
+  }
+
+  @override
   Future<void> signOut() async {}
 }
 

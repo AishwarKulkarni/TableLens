@@ -31,6 +31,11 @@ class SupabaseStaffAuthRepository implements StaffAuthRepository {
   }
 
   @override
+  Future<void> signUp({required String email, required String password}) {
+    return _remoteDataSource.signUp(email: email, password: password);
+  }
+
+  @override
   Future<void> signOut() {
     return _remoteDataSource.signOut();
   }

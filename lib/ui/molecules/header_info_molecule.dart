@@ -21,10 +21,10 @@ class HeaderInfoMolecule extends StatelessWidget {
       children: [
         Text(
           profile.name,
-          style: GoogleFonts.playfairDisplay(
+          style: GoogleFonts.fraunces(
             fontSize: titleSize,
             height: 1.1,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
         ),

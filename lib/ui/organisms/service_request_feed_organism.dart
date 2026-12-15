@@ -7,6 +7,7 @@ import '../molecules/service_request_tile_molecule.dart';
 
 class ServiceRequestFeedOrganism extends StatelessWidget {
   final List<ServiceRequest> requests;
+  final Set<String> tablesReadyToSettle;
   final Set<String> busyRequestIds;
   final Set<String> busySettlementTables;
   final bool isLoading;
@@ -20,6 +21,7 @@ class ServiceRequestFeedOrganism extends StatelessWidget {
   const ServiceRequestFeedOrganism({
     super.key,
     required this.requests,
+    required this.tablesReadyToSettle,
     this.busyRequestIds = const {},
     this.busySettlementTables = const {},
     this.isLoading = false,
@@ -142,7 +144,9 @@ class ServiceRequestFeedOrganism extends StatelessWidget {
             final req = orderedRequests[index];
             final isBill = req.type == ServiceRequestType.requestCheck;
             return ServiceRequestTileMolecule(
+              key: ValueKey(req.id),
               request: req,
+              canSettle: tablesReadyToSettle.contains(req.tableNumber),
               isBusy: busyRequestIds.contains(req.id),
               isSettling: busySettlementTables.contains(req.tableNumber),
               onAcknowledge: () => onAcknowledge(req.id),

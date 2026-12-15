@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 import '../../domain/entities/menu_item.dart';
@@ -45,17 +46,16 @@ class MenuBookletItemMolecule extends StatelessWidget {
                       children: [
                         Text(
                           item.name,
-                          style: const TextStyle(
-                            fontFamily: 'Georgia',
+                          style: GoogleFonts.fraunces(
                             fontSize: 18,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.menuInk,
                           ),
                         ),
                         const SizedBox(height: 4),
                         PriceTagAtom(
                           price: item.price,
-                          style: const TextStyle(
+                          style: GoogleFonts.outfit(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: AppColors.menuAccent,

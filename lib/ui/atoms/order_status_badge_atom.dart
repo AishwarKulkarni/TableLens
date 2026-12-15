@@ -43,11 +43,11 @@ class OrderStatusBadgeAtom extends StatelessWidget {
   Color get color {
     switch (status) {
       case OrderStatus.dispatched:
-        return const Color(0xFF1976D2);
+        return AppColors.menuMuted;
       case OrderStatus.inPreparation:
-        return AppColors.warning;
+        return AppColors.menuMuted;
       case OrderStatus.served:
-        return AppColors.success;
+        return AppColors.menuMuted;
       case OrderStatus.paid:
         return AppColors.menuMuted;
     }
@@ -56,11 +56,11 @@ class OrderStatusBadgeAtom extends StatelessWidget {
   Color get backgroundColor {
     switch (status) {
       case OrderStatus.dispatched:
-        return const Color(0xFFE3F2FD);
+        return AppColors.menuCanvas;
       case OrderStatus.inPreparation:
-        return const Color(0xFFFFF3E0);
+        return AppColors.menuCanvas;
       case OrderStatus.served:
-        return const Color(0xFFE8F5E9);
+        return AppColors.menuCanvas;
       case OrderStatus.paid:
         return AppColors.menuCanvas;
     }

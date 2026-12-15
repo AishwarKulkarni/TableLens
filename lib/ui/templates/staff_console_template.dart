@@ -4,6 +4,7 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../domain/entities/restaurant_profile.dart';
 import '../../domain/entities/staff_user.dart';
 import '../atoms/app_colors.dart';
+import '../atoms/app_typography.dart';
 import '../atoms/brand_logo_atom.dart';
 import '../organisms/staff_console_navigation_organism.dart';
 
@@ -106,9 +107,9 @@ class StaffConsoleTemplate extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontFamily: 'Georgia',
+                    fontFamily: AppTypography.headingFamily,
                     fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.menuInk,
                   ),
                 ),
@@ -118,6 +119,7 @@ class StaffConsoleTemplate extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
+                      fontFamily: AppTypography.bodyFamily,
                       fontSize: 11,
                       color: AppColors.menuMuted,
                     ),
@@ -171,7 +173,7 @@ class StaffConsoleTemplate extends StatelessWidget {
               label: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 80),
                 child: Text(
-                  displayName,
+                  staffUser.role.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

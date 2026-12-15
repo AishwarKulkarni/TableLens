@@ -11,6 +11,8 @@ abstract class StaffRemoteDataSource {
     String? tenantId,
   });
 
+  Future<void> signUp({required String email, required String password});
+
   Future<void> signOut();
 
   Stream<List<OrderDto>> watchActiveOrders({required String tenantId});

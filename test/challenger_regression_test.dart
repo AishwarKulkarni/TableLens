@@ -82,7 +82,7 @@ void main() {
         expect(_decodeBytePayload(mNext), equals('A' * minNextLen));
       }
 
-      // Max V10 limits and +1 overflow rejections
+      // Max V10 limits and +1 overflow stepping up to V11
       const maxLimits = [
         (QrErrorCorrectionLevel.low, 271),
         (QrErrorCorrectionLevel.medium, 213),
@@ -94,8 +94,8 @@ void main() {
         expect(m.version, equals(10));
         expect(_decodeBytePayload(m), equals('Z' * maxLen));
         expect(
-          () => QrEncoder.encode('Z' * (maxLen + 1), ecLevel: ec),
-          throwsArgumentError,
+          QrEncoder.encode('Z' * (maxLen + 1), ecLevel: ec).version,
+          equals(11),
         );
       }
     });
@@ -117,12 +117,12 @@ void main() {
       expect(m10.version, equals(10));
       expect(_decodeBytePayload(m10), equals(v10Utf8));
 
-      // Flag emoji '🇮🇳' is 8 UTF-8 bytes; 15 emojis = 120 bytes -> exceeds V10-H (119 bytes).
+      // Flag emoji '🇮🇳' is 8 UTF-8 bytes; 15 emojis = 120 bytes -> exceeds V10-H (119 bytes), fits V11-H.
       final fifteenFlags = '🇮🇳' * 15;
       expect(utf8.encode(fifteenFlags).length, equals(120));
       expect(
-        () => QrEncoder.encode(fifteenFlags, ecLevel: QrErrorCorrectionLevel.high),
-        throwsArgumentError,
+        QrEncoder.encode(fifteenFlags, ecLevel: QrErrorCorrectionLevel.high).version,
+        equals(11),
       );
     });
 

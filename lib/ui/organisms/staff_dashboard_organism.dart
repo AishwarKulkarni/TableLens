@@ -3,6 +3,7 @@ import 'package:hugeicons/hugeicons.dart';
 
 import '../../domain/entities/table_order.dart';
 import '../atoms/app_colors.dart';
+import '../atoms/app_typography.dart';
 import '../molecules/staff_dashboard_hero_molecule.dart';
 import '../molecules/staff_dashboard_shortcut_molecule.dart';
 import '../molecules/staff_order_summary_molecule.dart';
@@ -72,9 +73,9 @@ class StaffDashboardOrganism extends StatelessWidget {
                     child: const Text(
                       'Staff dashboard',
                       style: TextStyle(
-                        fontFamily: 'Georgia',
+                        fontFamily: AppTypography.headingFamily,
                         fontSize: 34,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.menuInk,
                         height: 1.15,
                       ),

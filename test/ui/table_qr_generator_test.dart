@@ -148,7 +148,7 @@ void main() {
       findsOneWidget,
     );
 
-    final printBtn = tester.widget<ElevatedButton>(
+    final printBtn = tester.widget<FilledButton>(
       find.byKey(const Key('qr-print-button')),
     );
     expect(printBtn.onPressed, isNull);

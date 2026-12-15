@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/qr/qr_encoder.dart';
 import '../../domain/entities/restaurant_profile.dart';
 import '../atoms/app_colors.dart';
+import '../atoms/app_typography.dart';
 import '../atoms/brand_logo_atom.dart';
 import '../atoms/qr_code_atom.dart';
 
@@ -53,9 +54,9 @@ class QrTableCardMolecule extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontFamily: 'Georgia',
+                        fontFamily: AppTypography.headingFamily,
                         fontSize: 13,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.menuInk,
                       ),
                     ),
@@ -105,6 +106,10 @@ class QrTableCardMolecule extends StatelessWidget {
               matrix: matrix,
               size: qrSize,
               semanticLabel: 'QR code for Table $tableLabel',
+              centerLogo: BrandLogoAtom(
+                imageUrl: profile.logoUrl,
+                size: qrSize * 0.24,
+              ),
             ),
           ),
           const SizedBox(height: 10),

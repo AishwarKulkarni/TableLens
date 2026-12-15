@@ -440,6 +440,21 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
   });
 
+  testWidgets('Order button confirmation dismisses automatically', (tester) async {
+    await tester.pumpWidget(
+      buildTestableApp(initialUri: Uri.parse('https://tablelens.app/table/5')),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Order'));
+    await tester.pumpAndSettle();
+    expect(find.text('View Cart'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets(
       'Submitting cart assembles TableOrder, clears cart, and shows summary modal with realtime progression',
       (WidgetTester tester) async {
@@ -645,7 +660,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(StaffSignInOrganism), findsOneWidget);
-    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Continue with email'), findsOneWidget);
   });
 
   testWidgets('Deep-link /saffron-spice/staff resolves tenant staff console',

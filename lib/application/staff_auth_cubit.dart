@@ -123,6 +123,22 @@ class StaffAuthCubit extends Cubit<StaffAuthState> {
     }
   }
 
+  Future<bool> signUp({required String email, required String password}) async {
+    if (state.status == StaffAuthStatus.loading) return false;
+    emit(const StaffAuthState(status: StaffAuthStatus.loading));
+    try {
+      await _staffAuthRepository.signUp(email: email.trim(), password: password);
+      emit(const StaffAuthState(status: StaffAuthStatus.unauthenticated));
+      return true;
+    } catch (e) {
+      emit(StaffAuthState(
+        status: StaffAuthStatus.error,
+        errorMessage: _cleanErrorMessage(e),
+      ));
+      return false;
+    }
+  }
+
   Future<void> signOut() async {
     emit(state.copyWith(status: StaffAuthStatus.loading, clearError: true));
     try {

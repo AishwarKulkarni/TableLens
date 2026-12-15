@@ -153,6 +153,7 @@ class _MenuPageState extends State<MenuPage> {
         SnackBar(
           content: Text('Added ${item.name} to cart'),
           duration: const Duration(seconds: 2),
+          persist: false,
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.menuInk,
           action: SnackBarAction(

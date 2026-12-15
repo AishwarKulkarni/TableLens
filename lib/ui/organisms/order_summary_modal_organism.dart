@@ -120,10 +120,12 @@ class OrderSummaryModalOrganism extends StatelessWidget {
                   color: _headerBgColor(status),
                   shape: BoxShape.circle,
                 ),
-                child: HugeIcon(
-                  icon: _headerIcon(status),
-                  color: _headerIconColor(status),
-                  size: 40,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 10, 7, 8),
+                  child: HugeIcon(
+                    icon: _headerIcon(status),
+                    color: _headerIconColor(status),
+                  ),
                 ),
               ),
             ),
@@ -243,7 +245,7 @@ class OrderSummaryModalOrganism extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ],

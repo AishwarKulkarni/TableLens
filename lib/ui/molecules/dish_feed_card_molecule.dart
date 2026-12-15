@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../domain/entities/menu_item.dart';
 import '../atoms/app_colors.dart';
@@ -78,9 +79,8 @@ class DishFeedCardMolecule extends StatelessWidget {
                             header: true,
                             child: Text(
                               item.name,
-                              style: TextStyle(
+                              style: GoogleFonts.fraunces(
                                 color: foreground,
-                                fontFamily: 'Georgia',
                                 fontSize: 38,
                                 fontWeight: FontWeight.w600,
                                 height: 1.04,

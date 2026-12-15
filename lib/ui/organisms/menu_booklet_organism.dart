@@ -5,6 +5,7 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../application/menu_cubit.dart';
 import '../../domain/entities/menu_item.dart';
 import '../atoms/app_colors.dart';
+import '../atoms/app_typography.dart';
 import '../molecules/menu_booklet_item_molecule.dart';
 import 'search_category_bar_organism.dart';
 
@@ -123,7 +124,7 @@ class _MenuBookletOrganismState extends State<MenuBookletOrganism> {
   }
 
   static const _headingStyle = TextStyle(
-    fontFamily: 'Georgia',
+    fontFamily: AppTypography.headingFamily,
     color: AppColors.menuInk,
     fontSize: 28,
     fontWeight: FontWeight.w600,
@@ -224,7 +225,7 @@ class _MenuBookletOrganismState extends State<MenuBookletOrganism> {
                 'You’ve reached the end',
                 textAlign: TextAlign.left,
                 style: TextStyle(
-                  fontFamily: 'Georgia',
+                  fontFamily: AppTypography.headingFamily,
                   fontSize: 45,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,

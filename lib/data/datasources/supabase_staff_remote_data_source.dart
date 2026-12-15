@@ -89,6 +89,15 @@ class SupabaseStaffRemoteDataSource implements StaffRemoteDataSource {
   }
 
   @override
+  Future<void> signUp({required String email, required String password}) async {
+    final auth = _client.auth;
+    final response = await auth.signUp(email: email, password: password);
+    if (response.session != null) {
+      await auth.signOut();
+    }
+  }
+
+  @override
   Future<void> signOut() async {
     await _client.auth.signOut();
   }

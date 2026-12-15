@@ -6,6 +6,7 @@ import '../../core/qr/qr_encoder.dart';
 import '../../core/qr/qr_sheet_exporter.dart';
 import '../../domain/entities/restaurant_profile.dart';
 import '../atoms/app_colors.dart';
+import '../atoms/app_typography.dart';
 import '../molecules/qr_table_card_molecule.dart';
 
 enum _QrTableInputMode { range, custom }
@@ -44,8 +45,8 @@ class _TableQrGeneratorOrganismState extends State<TableQrGeneratorOrganism> {
     text: 'A1, A2, Patio-1',
   );
 
+  static const QrErrorCorrectionLevel _ecLevel = QrErrorCorrectionLevel.high;
   _QrTableInputMode _mode = _QrTableInputMode.range;
-  QrErrorCorrectionLevel _ecLevel = QrErrorCorrectionLevel.medium;
   bool _isExporting = false;
   String? _exportFeedback;
   String? _exportError;
@@ -198,7 +199,7 @@ class _TableQrGeneratorOrganismState extends State<TableQrGeneratorOrganism> {
     final (cards, validationError) = _buildCards();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
@@ -221,6 +222,12 @@ class _TableQrGeneratorOrganismState extends State<TableQrGeneratorOrganism> {
                 _buildPreviewHeader(cards.length),
                 const SizedBox(height: 12),
                 _buildPreviewGrid(cards),
+                const SizedBox(height: 12),
+                const Text(
+                  'ISO/IEC 18004 • EC High (30%)',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: AppColors.menuMuted),
+                ),
               ],
             ],
           ),
@@ -233,57 +240,217 @@ class _TableQrGeneratorOrganismState extends State<TableQrGeneratorOrganism> {
     List<QrTableCardData> cards,
     String? validationError,
   ) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.menuSurface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.menuBorder),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.menuInk.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Table QR Code Generator',
+          style: TextStyle(
+            fontFamily: AppTypography.headingFamily,
+            fontSize: 19,
+            fontWeight: FontWeight.w600,
+            color: AppColors.menuInk,
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Table QR Code Generator',
-            style: TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              color: AppColors.menuInk,
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Generate scannable QR table cards linked directly to your restaurant menu.',
+          style: TextStyle(fontSize: 13, color: AppColors.menuMuted),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          key: const Key('qr-base-url-field'),
+          controller: _baseUrlController,
+          onChanged: (_) => setState(() {
+            _exportFeedback = null;
+            _exportError = null;
+          }),
+          style: const TextStyle(color: AppColors.menuInk),
+          decoration: InputDecoration(
+            labelText: 'Menu Base URL',
+            hintText: 'https://tablelens.app',
+            labelStyle: const TextStyle(color: AppColors.menuMuted),
+            hintStyle: const TextStyle(color: AppColors.menuMuted),
+            filled: true,
+            fillColor: AppColors.menuCanvas,
+            prefixIconConstraints: const BoxConstraints(maxWidth: 30),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 12,
+              horizontal: 16,
+            ),
+            prefixIcon: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: const HugeIcon(
+                icon: HugeIcons.strokeRoundedLink01,
+                color: AppColors.menuMuted,
+                size: 18,
+                strokeWidth: 2.5,
+              ),
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.menuBorder),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.menuBorder),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(
+                color: AppColors.menuAccent,
+                width: 1.5,
+              ),
             ),
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Generate scannable QR table cards linked directly to your restaurant menu.',
-            style: TextStyle(fontSize: 13, color: AppColors.menuMuted),
-          ),
-          const SizedBox(height: 16),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ChoiceChip(
+              key: const Key('qr-mode-range'),
+              label: const Text('Numeric Range'),
+              selected: _mode == _QrTableInputMode.range,
+              onSelected: (_) => setState(() {
+                _mode = _QrTableInputMode.range;
+                _exportFeedback = null;
+              }),
+              selectedColor: AppColors.menuAccent,
+              backgroundColor: AppColors.menuCanvas,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              labelStyle: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: _mode == _QrTableInputMode.range
+                    ? Colors.white
+                    : AppColors.menuMuted,
+              ),
+              side: BorderSide(
+                color: _mode == _QrTableInputMode.range
+                    ? AppColors.menuAccent
+                    : AppColors.menuBorder,
+              ),
+              showCheckmark: false,
+            ),
+            ChoiceChip(
+              key: const Key('qr-mode-custom'),
+              label: const Text('Custom Labels'),
+              selected: _mode == _QrTableInputMode.custom,
+              onSelected: (_) => setState(() {
+                _mode = _QrTableInputMode.custom;
+                _exportFeedback = null;
+              }),
+              selectedColor: AppColors.menuAccent,
+              backgroundColor: AppColors.menuCanvas,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              labelStyle: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: _mode == _QrTableInputMode.custom
+                    ? Colors.white
+                    : AppColors.menuMuted,
+              ),
+              side: BorderSide(
+                color: _mode == _QrTableInputMode.custom
+                    ? AppColors.menuAccent
+                    : AppColors.menuBorder,
+              ),
+              showCheckmark: false,
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (_mode == _QrTableInputMode.range)
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('qr-start-table-field'),
+                  controller: _startController,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {
+                    _exportFeedback = null;
+                  }),
+                  style: const TextStyle(color: AppColors.menuInk),
+                  decoration: InputDecoration(
+                    labelText: 'Start Table',
+                    labelStyle: const TextStyle(color: AppColors.menuMuted),
+                    filled: true,
+                    fillColor: AppColors.menuCanvas,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.menuBorder),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.menuBorder),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppColors.menuAccent,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  key: const Key('qr-end-table-field'),
+                  controller: _endController,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {
+                    _exportFeedback = null;
+                  }),
+                  style: const TextStyle(color: AppColors.menuInk),
+                  decoration: InputDecoration(
+                    labelText: 'End Table',
+                    labelStyle: const TextStyle(color: AppColors.menuMuted),
+                    filled: true,
+                    fillColor: AppColors.menuCanvas,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.menuBorder),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.menuBorder),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppColors.menuAccent,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          )
+        else
           TextField(
-            key: const Key('qr-base-url-field'),
-            controller: _baseUrlController,
+            key: const Key('qr-custom-labels-field'),
+            controller: _customLabelsController,
+            maxLines: 2,
             onChanged: (_) => setState(() {
               _exportFeedback = null;
-              _exportError = null;
             }),
             style: const TextStyle(color: AppColors.menuInk),
             decoration: InputDecoration(
-              labelText: 'Menu Base URL',
-              hintText: 'https://tablelens.app',
+              labelText: 'Table Labels (comma or newline separated)',
+              hintText: 'A1, A2, Patio-1',
               labelStyle: const TextStyle(color: AppColors.menuMuted),
               hintStyle: const TextStyle(color: AppColors.menuMuted),
               filled: true,
               fillColor: AppColors.menuCanvas,
-              prefixIcon: const HugeIcon(
-                icon: HugeIcons.strokeRoundedLink01,
-                color: AppColors.menuMuted,
-              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: const BorderSide(color: AppColors.menuBorder),
@@ -301,279 +468,66 @@ class _TableQrGeneratorOrganismState extends State<TableQrGeneratorOrganism> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              ChoiceChip(
-                key: const Key('qr-mode-range'),
-                label: const Text('Numeric Range'),
-                selected: _mode == _QrTableInputMode.range,
-                onSelected: (_) => setState(() {
-                  _mode = _QrTableInputMode.range;
-                  _exportFeedback = null;
-                }),
-                selectedColor: AppColors.menuAccent,
-                backgroundColor: AppColors.menuCanvas,
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          children: [
+            FilledButton.icon(
+              key: const Key('qr-print-button'),
+              onPressed:
+                  (validationError != null || cards.isEmpty || _isExporting)
+                  ? null
+                  : () => _handlePrint(cards),
+              icon: const HugeIcon(
+                icon: HugeIcons.strokeRoundedPrinter,
+                size: 18,
+              ),
+              label: const Text(
+                'Print QR Sheet',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.menuAccent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 13,
+                ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                labelStyle: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: _mode == _QrTableInputMode.range
-                      ? Colors.white
-                      : AppColors.menuMuted,
-                ),
-                side: BorderSide(
-                  color: _mode == _QrTableInputMode.range
-                      ? AppColors.menuAccent
-                      : AppColors.menuBorder,
-                ),
-                showCheckmark: false,
-              ),
-              ChoiceChip(
-                key: const Key('qr-mode-custom'),
-                label: const Text('Custom Labels'),
-                selected: _mode == _QrTableInputMode.custom,
-                onSelected: (_) => setState(() {
-                  _mode = _QrTableInputMode.custom;
-                  _exportFeedback = null;
-                }),
-                selectedColor: AppColors.menuAccent,
-                backgroundColor: AppColors.menuCanvas,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                labelStyle: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: _mode == _QrTableInputMode.custom
-                      ? Colors.white
-                      : AppColors.menuMuted,
-                ),
-                side: BorderSide(
-                  color: _mode == _QrTableInputMode.custom
-                      ? AppColors.menuAccent
-                      : AppColors.menuBorder,
-                ),
-                showCheckmark: false,
-              ),
-              const SizedBox(width: 8),
-              DropdownButton<QrErrorCorrectionLevel>(
-                key: const Key('qr-ec-level-dropdown'),
-                icon: const HugeIcon(
-                  icon: HugeIcons.strokeRoundedArrowDown01,
-                  color: AppColors.menuMuted,
-                ),
-                dropdownColor: AppColors.menuSurface,
-                style: const TextStyle(
-                  color: AppColors.menuInk,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-                value: _ecLevel,
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _ecLevel = value;
-                    });
-                  }
-                },
-                items: const [
-                  DropdownMenuItem(
-                    value: QrErrorCorrectionLevel.low,
-                    child: Text('EC: Low (7%)'),
-                  ),
-                  DropdownMenuItem(
-                    value: QrErrorCorrectionLevel.medium,
-                    child: Text('EC: Medium (15%)'),
-                  ),
-                  DropdownMenuItem(
-                    value: QrErrorCorrectionLevel.quartile,
-                    child: Text('EC: Quartile (25%)'),
-                  ),
-                  DropdownMenuItem(
-                    value: QrErrorCorrectionLevel.high,
-                    child: Text('EC: High (30%)'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (_mode == _QrTableInputMode.range)
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('qr-start-table-field'),
-                    controller: _startController,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => setState(() {
-                      _exportFeedback = null;
-                    }),
-                    style: const TextStyle(color: AppColors.menuInk),
-                    decoration: InputDecoration(
-                      labelText: 'Start Table',
-                      labelStyle: const TextStyle(color: AppColors.menuMuted),
-                      filled: true,
-                      fillColor: AppColors.menuCanvas,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuBorder,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuBorder,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuAccent,
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    key: const Key('qr-end-table-field'),
-                    controller: _endController,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => setState(() {
-                      _exportFeedback = null;
-                    }),
-                    style: const TextStyle(color: AppColors.menuInk),
-                    decoration: InputDecoration(
-                      labelText: 'End Table',
-                      labelStyle: const TextStyle(color: AppColors.menuMuted),
-                      filled: true,
-                      fillColor: AppColors.menuCanvas,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuBorder,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuBorder,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuAccent,
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            )
-          else
-            TextField(
-              key: const Key('qr-custom-labels-field'),
-              controller: _customLabelsController,
-              maxLines: 2,
-              onChanged: (_) => setState(() {
-                _exportFeedback = null;
-              }),
-              style: const TextStyle(color: AppColors.menuInk),
-              decoration: InputDecoration(
-                labelText: 'Table Labels (comma or newline separated)',
-                hintText: 'A1, A2, Patio-1',
-                labelStyle: const TextStyle(color: AppColors.menuMuted),
-                hintStyle: const TextStyle(color: AppColors.menuMuted),
-                filled: true,
-                fillColor: AppColors.menuCanvas,
-                border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.menuBorder),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.menuBorder),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(
-                    color: AppColors.menuAccent,
-                    width: 1.5,
-                  ),
                 ),
               ),
             ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 10,
-            children: [
-              FilledButton.icon(
-                key: const Key('qr-print-button'),
-                onPressed:
-                    (validationError != null || cards.isEmpty || _isExporting)
-                    ? null
-                    : () => _handlePrint(cards),
-                icon: const HugeIcon(
-                  icon: HugeIcons.strokeRoundedPrinter,
-                  size: 18,
+            OutlinedButton.icon(
+              key: const Key('qr-download-button'),
+              onPressed:
+                  (validationError != null || cards.isEmpty || _isExporting)
+                  ? null
+                  : () => _handleDownload(cards),
+              icon: const HugeIcon(
+                icon: HugeIcons.strokeRoundedDownload01,
+                size: 18,
+              ),
+              label: const Text(
+                'Download QR Sheet',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.menuInk,
+                side: const BorderSide(color: AppColors.menuBorder),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 13,
                 ),
-                label: const Text(
-                  'Print QR Sheet',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.menuAccent,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 13,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              OutlinedButton.icon(
-                key: const Key('qr-download-button'),
-                onPressed:
-                    (validationError != null || cards.isEmpty || _isExporting)
-                    ? null
-                    : () => _handleDownload(cards),
-                icon: const HugeIcon(
-                  icon: HugeIcons.strokeRoundedDownload01,
-                  size: 18,
-                ),
-                label: const Text(
-                  'Download QR Sheet',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.menuInk,
-                  side: const BorderSide(color: AppColors.menuBorder),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 13,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -613,22 +567,13 @@ class _TableQrGeneratorOrganismState extends State<TableQrGeneratorOrganism> {
   }
 
   Widget _buildPreviewHeader(int count) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          'Card Preview ($count ${count == 1 ? 'table' : 'tables'})',
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-            color: AppColors.menuInk,
-          ),
-        ),
-        Text(
-          'ISO/IEC 18004 • EC ${_ecLevel.name.toUpperCase()}',
-          style: const TextStyle(fontSize: 12, color: AppColors.menuMuted),
-        ),
-      ],
+    return Text(
+      'Card Preview ($count ${count == 1 ? 'table' : 'tables'})',
+      style: const TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.bold,
+        color: AppColors.menuInk,
+      ),
     );
   }
 

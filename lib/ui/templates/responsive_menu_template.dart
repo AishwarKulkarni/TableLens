@@ -4,8 +4,8 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../domain/entities/menu_item.dart';
 import '../../domain/entities/restaurant_profile.dart';
 import '../atoms/app_colors.dart';
+import '../molecules/bottom_nav_molecule.dart';
 import '../molecules/dish_feed_header_molecule.dart';
-import '../molecules/menu_bottom_nav_molecule.dart';
 import '../organisms/dish_feed_organism.dart';
 
 class ResponsiveMenuTemplate extends StatelessWidget {
@@ -64,11 +64,29 @@ class ResponsiveMenuTemplate extends StatelessWidget {
               ),
               label: const Text('Menu'),
             ),
-            bottomNavigationBar: MenuBottomNavMolecule(
-              cartBadgeCount: cartItemCount,
-              onOpenOrders: onOpenOrders,
-              onOpenCart: onOpenCart,
-              onCallWaiter: onCallWaiter,
+            bottomNavigationBar: BottomNavMolecule(
+              destinations: [
+                BottomNavDestination(
+                  label: 'Orders',
+                  icon: const HugeIcon(icon: HugeIcons.strokeRoundedInvoice01),
+                  onTap: onOpenOrders,
+                ),
+                BottomNavDestination(
+                  label: 'Service',
+                  icon: const HugeIcon(
+                    icon: HugeIcons.strokeRoundedNotification01,
+                  ),
+                  onTap: onCallWaiter,
+                ),
+                BottomNavDestination(
+                  label: 'Cart',
+                  icon: const HugeIcon(
+                    icon: HugeIcons.strokeRoundedShoppingBasket01,
+                  ),
+                  badgeCount: cartItemCount,
+                  onTap: onOpenCart,
+                ),
+              ],
             ),
             body: Stack(
               fit: StackFit.expand,

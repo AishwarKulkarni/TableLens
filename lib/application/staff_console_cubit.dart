@@ -56,6 +56,22 @@ class StaffConsoleState extends Equatable {
     return Map<String, List<TableOrder>>.unmodifiable(result);
   }
 
+  Set<String> get tablesReadyToSettle => {
+    for (final entry in ordersGroupedByTable.entries)
+      if (entry.value.every((order) => order.status == OrderStatus.served))
+        entry.key,
+  };
+
+  Map<String, ServiceRequest> get billRequestsByTable {
+    final bills = <String, ServiceRequest>{};
+    for (final request in activeServiceRequests) {
+      if (request.type == ServiceRequestType.requestCheck) {
+        bills.putIfAbsent(request.tableNumber, () => request);
+      }
+    }
+    return bills;
+  }
+
   int get pendingServiceRequestCount => activeServiceRequests
       .where((r) => r.status == ServiceRequestStatus.pending)
       .length;

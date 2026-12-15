@@ -9,5 +9,7 @@ abstract class StaffAuthRepository {
     String? tenantId,
   });
 
+  Future<void> signUp({required String email, required String password});
+
   Future<void> signOut();
 }

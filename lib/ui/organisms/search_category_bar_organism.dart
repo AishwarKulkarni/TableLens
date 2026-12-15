@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../atoms/app_colors.dart';
+import '../atoms/app_typography.dart';
 
 class SearchCategoryBarOrganism extends StatefulWidget {
   final List<String> categories;
@@ -89,6 +90,7 @@ class _SearchCategoryBarState extends State<SearchCategoryBarOrganism> {
             minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 10),
             textStyle: TextStyle(
+              fontFamily: AppTypography.bodyFamily,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),

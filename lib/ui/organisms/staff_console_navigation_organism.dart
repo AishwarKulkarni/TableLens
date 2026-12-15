@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 import '../atoms/app_colors.dart';
+import '../atoms/app_typography.dart';
+import '../molecules/bottom_nav_molecule.dart';
 
 enum StaffConsoleSection {
   dashboard('Overview', 'Overview', HugeIcons.strokeRoundedDashboardSquare01),
@@ -69,10 +71,14 @@ class StaffConsoleNavigationOrganism extends StatelessWidget {
         backgroundColor: AppColors.menuSurface,
         indicatorColor: AppColors.menuAccentLight,
         selectedLabelTextStyle: const TextStyle(
+          fontFamily: AppTypography.bodyFamily,
           fontWeight: FontWeight.w700,
           color: AppColors.menuAccent,
         ),
-        unselectedLabelTextStyle: const TextStyle(color: AppColors.menuMuted),
+        unselectedLabelTextStyle: const TextStyle(
+          fontFamily: AppTypography.bodyFamily,
+          color: AppColors.menuMuted,
+        ),
         destinations: [
           for (final section in StaffConsoleSection.values)
             NavigationRailDestination(
@@ -83,26 +89,20 @@ class StaffConsoleNavigationOrganism extends StatelessWidget {
       );
     }
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.menuBorder)),
-      ),
-      child: NavigationBar(
-        height: 68,
-        selectedIndex: activeSection.index,
-        onDestinationSelected: _select,
-        backgroundColor: AppColors.menuSurface,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: AppColors.menuAccentLight,
-        destinations: [
-          for (final section in StaffConsoleSection.values)
-            NavigationDestination(
-              icon: _icon(section),
-              label: section.compactLabel,
-              tooltip: section.label,
-            ),
-        ],
-      ),
+    return BottomNavMolecule(
+      selectedIndex: activeSection.index,
+      destinations: [
+        for (final section in StaffConsoleSection.values)
+          BottomNavDestination(
+            label: section.compactLabel,
+            icon: HugeIcon(icon: section.icon),
+            tooltip: section.label,
+            badgeCount: section == StaffConsoleSection.serviceRequests
+                ? pendingRequestCount
+                : 0,
+            onTap: () => onSelectSection(section),
+          ),
+      ],
     );
   }
 }

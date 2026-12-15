@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../domain/entities/table_order.dart';
 import '../atoms/app_colors.dart';
 import '../atoms/elapsed_time_atom.dart';
@@ -26,22 +27,8 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
       case OrderStatus.inPreparation:
         return 'Mark Served';
       case OrderStatus.served:
-        return 'Mark Settled';
       case OrderStatus.paid:
         return null;
-    }
-  }
-
-  Color get _advanceButtonColor {
-    switch (order.status) {
-      case OrderStatus.dispatched:
-        return AppColors.menuAccent;
-      case OrderStatus.inPreparation:
-        return AppColors.success;
-      case OrderStatus.served:
-        return AppColors.menuInk;
-      case OrderStatus.paid:
-        return AppColors.menuMuted;
     }
   }
 
@@ -52,7 +39,7 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.menuCanvas,
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.menuBorder),
       ),
@@ -164,7 +151,7 @@ class StaffOrderRoundCardMolecule extends StatelessWidget {
             FilledButton(
               onPressed: isBusy ? null : onAdvance,
               style: FilledButton.styleFrom(
-                backgroundColor: _advanceButtonColor,
+                backgroundColor: AppColors.menuMuted,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(

@@ -295,9 +295,9 @@ class _DishDetailModalOrganismState extends State<DishDetailModalOrganism> {
                             Expanded(
                               child: Text(
                                 widget.item.name,
-                                style: GoogleFonts.playfairDisplay(
+                                style: GoogleFonts.fraunces(
                                   fontSize: 32,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: AppColors.textPrimary,
                                 ),
                               ),

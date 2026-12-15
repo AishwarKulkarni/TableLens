@@ -79,7 +79,10 @@ class QrSheetBuilder {
             </div>
           </div>
           <div class="table-pill">Table $safeTable</div>
-          <div class="qr-frame">$svg</div>
+          <div class="qr-frame">
+            $svg
+            <div class="qr-center-logo">$logoHtml</div>
+          </div>
           <div class="scan-hint">Scan to view menu &amp; order</div>
           <div class="url">$safeUrl</div>
         </article>
@@ -92,12 +95,13 @@ class QrSheetBuilder {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>$safeName — Table QR Sheet</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;family=Outfit:wght@400;600;700&amp;display=swap" />
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 24px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: Outfit, sans-serif;
       background: #fafafa;
       color: #1a1a1a;
     }
@@ -112,7 +116,9 @@ class QrSheetBuilder {
     }
     .sheet-header h1 {
       margin: 0;
+      font-family: Fraunces, serif;
       font-size: 20px;
+      font-weight: 600;
     }
     .sheet-header p {
       margin: 0;
@@ -167,8 +173,9 @@ class QrSheetBuilder {
       min-width: 0;
     }
     .brand-name {
+      font-family: Fraunces, serif;
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       color: #1a1a1a;
       white-space: nowrap;
       overflow: hidden;
@@ -192,6 +199,7 @@ class QrSheetBuilder {
       margin-bottom: 10px;
     }
     .qr-frame {
+      position: relative;
       width: 164px;
       height: 164px;
       padding: 6px;
@@ -204,6 +212,27 @@ class QrSheetBuilder {
       width: 100%;
       height: 100%;
       display: block;
+    }
+    .qr-center-logo {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #ffffff;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+    .qr-center-logo .logo,
+    .qr-center-logo .logo-fallback {
+      width: 100%;
+      height: 100%;
+      border: none;
     }
     .scan-hint {
       font-size: 12px;

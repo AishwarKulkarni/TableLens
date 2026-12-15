@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/table_order.dart';
 import '../atoms/app_colors.dart';
+import '../atoms/app_typography.dart';
 import '../atoms/order_status_badge_atom.dart';
 
 class StaffOrderSummaryMolecule extends StatelessWidget {
@@ -31,9 +32,9 @@ class StaffOrderSummaryMolecule extends StatelessWidget {
             const Text(
               'Order breakdown',
               style: TextStyle(
-                fontFamily: 'Georgia',
+                fontFamily: AppTypography.headingFamily,
                 fontSize: 21,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppColors.menuInk,
               ),
             ),

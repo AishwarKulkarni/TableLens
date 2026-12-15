@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 import '../atoms/app_colors.dart';
+import '../atoms/app_typography.dart';
 
 class StaffDashboardHeroMolecule extends StatelessWidget {
   const StaffDashboardHeroMolecule({
@@ -45,7 +46,7 @@ class StaffDashboardHeroMolecule extends StatelessWidget {
             Text(
               activeRoundCount?.toString() ?? '—',
               style: const TextStyle(
-                fontFamily: 'Georgia',
+                fontFamily: AppTypography.headingFamily,
                 fontSize: 52,
                 height: 1.1,
                 color: AppColors.menuSurface,

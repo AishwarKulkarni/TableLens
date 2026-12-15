@@ -14,6 +14,7 @@ import '../organisms/staff_console_navigation_organism.dart';
 import '../organisms/staff_dashboard_organism.dart';
 import '../organisms/staff_sign_in_organism.dart';
 import '../organisms/table_qr_generator_organism.dart';
+import '../templates/staff_auth_template.dart';
 import '../templates/staff_console_template.dart';
 
 class StaffConsolePage extends StatefulWidget {
@@ -150,19 +151,24 @@ class _StaffConsolePageState extends State<StaffConsolePage> {
 
           if (!authState.isAuthenticated) {
             return Scaffold(
-              backgroundColor: AppColors.menuCanvas,
-              body: StaffSignInOrganism(
-                profile: profile,
-                isLoading: authState.status == StaffAuthStatus.loading,
-                errorMessage: authState.errorMessage,
-                onClearError: () => context.read<StaffAuthCubit>().clearError(),
-                onSignIn: (email, password) {
-                  context.read<StaffAuthCubit>().signIn(
-                    email: email,
-                    password: password,
-                    tenantId: widget.tenantId,
-                  );
-                },
+              backgroundColor: AppColors.menuSurface,
+              body: StaffAuthTemplate(
+                child: StaffSignInOrganism(
+                  profile: profile,
+                  isLoading: authState.status == StaffAuthStatus.loading,
+                  errorMessage: authState.errorMessage,
+                  onClearError: () => context.read<StaffAuthCubit>().clearError(),
+                  onSignUp: (email, password) => context
+                      .read<StaffAuthCubit>()
+                      .signUp(email: email, password: password),
+                  onSignIn: (email, password) {
+                    context.read<StaffAuthCubit>().signIn(
+                      email: email,
+                      password: password,
+                      tenantId: widget.tenantId,
+                    );
+                  },
+                ),
               ),
             );
           }
@@ -198,11 +204,19 @@ class _StaffConsolePageState extends State<StaffConsolePage> {
             ),
             StaffConsoleSection.kitchenQueue => KitchenOrderQueueOrganism(
               ordersGroupedByTable: consoleState.ordersGroupedByTable,
+              billRequestsByTable: consoleState.billRequestsByTable,
+              tablesReadyToSettle: consoleState.tablesReadyToSettle,
               busyOrderIds: consoleState.busyOrderIds,
+              busySettlementTables: consoleState.busySettlementTables,
               isLoading: consoleState.isLoading,
               errorMessage: consoleState.errorMessage,
               onAdvanceOrder: (order) =>
                   context.read<StaffConsoleCubit>().advanceOrderStatus(order),
+              onSettleTable: (tableNumber) =>
+                  context.read<StaffConsoleCubit>().settleTable(
+                    tableNumber: tableNumber,
+                    tenantId: watchingTenant,
+                  ),
               onRetry: () => context.read<StaffConsoleCubit>().startWatching(
                 tenantId: watchingTenant,
               ),
@@ -211,6 +225,7 @@ class _StaffConsolePageState extends State<StaffConsolePage> {
             ),
             StaffConsoleSection.serviceRequests => ServiceRequestFeedOrganism(
               requests: consoleState.activeServiceRequests,
+              tablesReadyToSettle: consoleState.tablesReadyToSettle,
               busyRequestIds: consoleState.busyRequestIds,
               busySettlementTables: consoleState.busySettlementTables,
               isLoading: consoleState.isLoading,

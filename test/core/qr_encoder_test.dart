@@ -14,15 +14,15 @@ import 'package:table_lens/ui/molecules/qr_table_card_molecule.dart';
 
 void main() {
   group('QrEncoder ISO/IEC 18004 compliance', () {
-    test('rejects empty payload and payloads exceeding version 10 capacity', () {
+    test('rejects empty payload and scales past version 10 when needed', () {
       expect(() => QrEncoder.encode(''), throwsArgumentError);
       expect(
-        () => QrEncoder.encode('A' * 272, ecLevel: QrErrorCorrectionLevel.low),
-        throwsArgumentError,
+        QrEncoder.encode('A' * 272, ecLevel: QrErrorCorrectionLevel.low).version,
+        equals(11),
       );
       expect(
-        () => QrEncoder.encode('A' * 120, ecLevel: QrErrorCorrectionLevel.high),
-        throwsArgumentError,
+        QrEncoder.encode('A' * 120, ecLevel: QrErrorCorrectionLevel.high).version,
+        equals(11),
       );
     });
 

@@ -3,33 +3,40 @@ import 'package:hugeicons/hugeicons.dart';
 
 import '../../domain/entities/restaurant_profile.dart';
 import '../atoms/app_colors.dart';
-import '../atoms/brand_logo_atom.dart';
+import '../atoms/app_typography.dart';
+import '../atoms/staff_auth_field_atom.dart';
 
 class StaffSignInOrganism extends StatefulWidget {
-  final RestaurantProfile? profile;
-  final bool isLoading;
-  final String? errorMessage;
-  final void Function(String email, String password) onSignIn;
-  final VoidCallback? onClearError;
-
   const StaffSignInOrganism({
     super.key,
     this.profile,
     this.isLoading = false,
     this.errorMessage,
     required this.onSignIn,
+    required this.onSignUp,
     this.onClearError,
   });
+
+  final RestaurantProfile? profile;
+  final bool isLoading;
+  final String? errorMessage;
+  final void Function(String email, String password) onSignIn;
+  final Future<bool> Function(String email, String password) onSignUp;
+  final VoidCallback? onClearError;
 
   @override
   State<StaffSignInOrganism> createState() => _StaffSignInOrganismState();
 }
 
 class _StaffSignInOrganismState extends State<StaffSignInOrganism> {
-  final _formKey = GlobalKey<FormState>();
+  var _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _passwordFocus = FocusNode();
+  bool _signingUp = false;
+  bool _showPasswordField = false;
   bool _obscurePassword = true;
+  bool _showAccountNotice = false;
 
   static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -37,255 +44,228 @@ class _StaffSignInOrganismState extends State<StaffSignInOrganism> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
-  void _submit() {
-    if (widget.isLoading) return;
-    if (_formKey.currentState?.validate() ?? false) {
-      widget.onSignIn(_emailController.text.trim(), _passwordController.text);
+  void _switchMode({bool showAccountNotice = false}) {
+    widget.onClearError?.call();
+    _passwordController.clear();
+    setState(() {
+      _formKey = GlobalKey<FormState>();
+      _signingUp = !_signingUp;
+      _showPasswordField = false;
+      _obscurePassword = true;
+      _showAccountNotice = showAccountNotice;
+    });
+  }
+
+  Future<void> _submit() async {
+    if (widget.isLoading || !_formKey.currentState!.validate()) return;
+
+    if (!_showPasswordField) {
+      setState(() => _showPasswordField = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _showPasswordField) _passwordFocus.requestFocus();
+      });
+      return;
     }
+
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (_signingUp) {
+      final submitted = await widget.onSignUp(email, password);
+      if (mounted && submitted) _switchMode(showAccountNotice: true);
+    } else {
+      widget.onSignIn(email, password);
+    }
+  }
+
+  String? _validateEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) return 'Please enter your staff email.';
+    if (!_emailPattern.hasMatch(email)) {
+      return 'Please enter a valid email address.';
+    }
+    return null;
+  }
+
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) return 'Please enter your password.';
+    if (_signingUp && value.length < 8) {
+      return 'Use at least 8 characters.';
+    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final profile = widget.profile;
-    final restaurantName = profile != null && profile.name.isNotEmpty
-        ? profile.name
-        : 'TableLens';
+    final restaurantName = widget.profile?.name.trim();
+    final errorMessage = widget.errorMessage;
+    final submitLabel = !_showPasswordField
+        ? 'Continue with email'
+        : (_signingUp ? 'Create account' : 'Sign In');
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Container(
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: AppColors.menuSurface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.menuBorder),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.menuInk.withValues(alpha: 0.06),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
+    return AutofillGroup(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                _signingUp ? 'Create your staff account' : 'Staff sign in',
+                style: const TextStyle(
+                  color: AppColors.menuInk,
+                  fontFamily: AppTypography.headingFamily,
+                  fontSize: 36,
+                  height: 1.13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (restaurantName != null && restaurantName.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                restaurantName,
+                style: const TextStyle(
+                  color: AppColors.menuMuted,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+            if (_signingUp) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'Use your work email. Your restaurant manager grants staff access.',
+                style: TextStyle(color: AppColors.menuMuted, fontSize: 14),
+              ),
+            ],
+            const SizedBox(height: 28),
+            if (_showAccountNotice) ...[
+              Semantics(
+                liveRegion: true,
+                child: const Text(
+                  'If you receive a confirmation email, follow its link. Ask your restaurant manager to activate your staff access before signing in.',
+                  style: TextStyle(color: AppColors.menuAccent),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (errorMessage != null && errorMessage.trim().isNotEmpty) ...[
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  errorMessage,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            StaffAuthFieldAtom(
+              fieldKey: const Key('staff-email-field'),
+              label: 'Staff email',
+              controller: _emailController,
+              enabled: !widget.isLoading,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [
+                AutofillHints.username,
+                AutofillHints.email,
+              ],
+              validator: _validateEmail,
+              onChanged: (_) => widget.onClearError?.call(),
+              onSubmitted: (_) {
+                if (_showPasswordField) {
+                  _passwordFocus.requestFocus();
+                } else {
+                  _submit();
+                }
+              },
+            ),
+            if (_showPasswordField) ...[
+              const SizedBox(height: 14),
+              StaffAuthFieldAtom(
+                fieldKey: const Key('staff-password-field'),
+                label: _signingUp
+                    ? 'Password (at least 8 characters)'
+                    : 'Password',
+                controller: _passwordController,
+                enabled: !widget.isLoading,
+                obscureText: _obscurePassword,
+                focusNode: _passwordFocus,
+                autofillHints: [
+                  _signingUp
+                      ? AutofillHints.newPassword
+                      : AutofillHints.password,
+                ],
+                validator: _validatePassword,
+                onChanged: (_) => widget.onClearError?.call(),
+                onSubmitted: (_) => _submit(),
+                suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                  color: AppColors.menuMuted,
+                  onPressed: widget.isLoading
+                      ? null
+                      : () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
+                  icon: HugeIcon(
+                    icon: _obscurePassword
+                        ? HugeIcons.strokeRoundedView
+                        : HugeIcons.strokeRoundedViewOff,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            FilledButton(
+              key: const Key('staff-sign-in-button'),
+              onPressed: widget.isLoading ? null : _submit,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.menuAccent,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(50),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: widget.isLoading
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.menuAccent,
+                        semanticsLabel: 'Submitting',
+                      ),
+                    )
+                  : Text(submitLabel),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              children: [
+                Text(
+                  _signingUp ? 'Already have an account?' : 'New to TableLens?',
+                  style: const TextStyle(color: AppColors.menuMuted),
+                ),
+                TextButton(
+                  onPressed: widget.isLoading ? null : () => _switchMode(),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.menuAccent,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 48),
+                  ),
+                  child: Text(
+                    _signingUp ? 'Back to sign in' : 'Create an account',
+                  ),
                 ),
               ],
             ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Center(
-                    child: BrandLogoAtom(imageUrl: profile?.logoUrl, size: 64),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    restaurantName,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.menuInk,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    profile != null && profile.location.isNotEmpty
-                        ? '${profile.location} • Staff Console'
-                        : 'Staff Console Sign In',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.menuMuted,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  if (widget.errorMessage != null &&
-                      widget.errorMessage!.trim().isNotEmpty) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFEBEE),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFEF9A9A)),
-                      ),
-                      child: Row(
-                        children: [
-                          const HugeIcon(
-                            icon: HugeIcons.strokeRoundedAlertCircle,
-                            color: Color(0xFFC62828),
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              widget.errorMessage!,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFFC62828),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  TextFormField(
-                    key: const Key('staff-email-field'),
-                    controller: _emailController,
-                    enabled: !widget.isLoading,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                    onChanged: (_) => widget.onClearError?.call(),
-                    style: const TextStyle(color: AppColors.menuInk),
-                    decoration: InputDecoration(
-                      labelText: 'Staff Email',
-                      hintText: 'chef@restaurant.com',
-                      labelStyle: const TextStyle(color: AppColors.menuMuted),
-                      hintStyle: const TextStyle(color: AppColors.menuMuted),
-                      filled: true,
-                      fillColor: AppColors.menuCanvas,
-                      prefixIcon: const HugeIcon(
-                        icon: HugeIcons.strokeRoundedMail01,
-                        color: AppColors.menuMuted,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuBorder,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuBorder,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuAccent,
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                    validator: (value) {
-                      final trimmed = value?.trim() ?? '';
-                      if (trimmed.isEmpty) {
-                        return 'Please enter your staff email.';
-                      }
-                      if (!_emailPattern.hasMatch(trimmed)) {
-                        return 'Please enter a valid email address.';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    key: const Key('staff-password-field'),
-                    controller: _passwordController,
-                    enabled: !widget.isLoading,
-                    obscureText: _obscurePassword,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    onChanged: (_) => widget.onClearError?.call(),
-                    onFieldSubmitted: (_) => _submit(),
-                    style: const TextStyle(color: AppColors.menuInk),
-                    decoration: InputDecoration(
-                      labelText: 'Password',
-                      labelStyle: const TextStyle(color: AppColors.menuMuted),
-                      filled: true,
-                      fillColor: AppColors.menuCanvas,
-                      prefixIcon: const HugeIcon(
-                        icon: HugeIcons.strokeRoundedLockPassword,
-                        color: AppColors.menuMuted,
-                      ),
-                      suffixIcon: IconButton(
-                        onPressed: () {
-                          setState(() {
-                            _obscurePassword = !_obscurePassword;
-                          });
-                        },
-                        color: AppColors.menuMuted,
-                        icon: HugeIcon(
-                          icon: _obscurePassword
-                              ? HugeIcons.strokeRoundedView
-                              : HugeIcons.strokeRoundedViewOff,
-                        ),
-                        tooltip: _obscurePassword
-                            ? 'Show password'
-                            : 'Hide password',
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuBorder,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuBorder,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.menuAccent,
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your password.';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    key: const Key('staff-sign-in-button'),
-                    onPressed: widget.isLoading ? null : _submit,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.menuAccent,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: widget.isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                            ),
-                          )
-                        : const Text(
-                            'Sign In',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          ],
         ),
       ),
     );

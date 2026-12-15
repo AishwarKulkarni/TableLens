@@ -73,19 +73,19 @@ class ServiceRequestBadgeAtom extends StatelessWidget {
         'Pending',
         HugeIcons.strokeRoundedClock01,
         AppColors.warning,
-        const Color(0xFFFFF3E0),
+        AppColors.menuCanvas,
       ),
       ServiceRequestStatus.acknowledged => (
         'Acknowledged',
         HugeIcons.strokeRoundedView,
-        const Color(0xFF1976D2),
-        const Color(0xFFE3F2FD),
+        AppColors.warning,
+        AppColors.menuCanvas,
       ),
       ServiceRequestStatus.completed => (
         'Completed',
         HugeIcons.strokeRoundedCheckmarkCircle02,
         AppColors.success,
-        const Color(0xFFE8F5E9),
+        AppColors.menuCanvas,
       ),
       ServiceRequestStatus.cancelled => (
         'Cancelled',

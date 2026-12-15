@@ -6,10 +6,13 @@ import '../atoms/app_colors.dart';
 import '../atoms/elapsed_time_atom.dart';
 import '../atoms/service_request_badge_atom.dart';
 
-class ServiceRequestTileMolecule extends StatelessWidget {
+enum _TileAction { acknowledge, complete }
+
+class ServiceRequestTileMolecule extends StatefulWidget {
   final ServiceRequest request;
   final bool isBusy;
   final bool isSettling;
+  final bool canSettle;
   final VoidCallback? onAcknowledge;
   final VoidCallback? onComplete;
   final VoidCallback? onSettleTable;
@@ -20,17 +23,52 @@ class ServiceRequestTileMolecule extends StatelessWidget {
     required this.request,
     this.isBusy = false,
     this.isSettling = false,
+    required this.canSettle,
     this.onAcknowledge,
     this.onComplete,
     this.onSettleTable,
     this.referenceTime,
   });
 
-  bool get _isBillRequest => request.type == ServiceRequestType.requestCheck;
-  bool get _isAnyBusy => isBusy || isSettling;
+  @override
+  State<ServiceRequestTileMolecule> createState() =>
+      _ServiceRequestTileMoleculeState();
+}
+
+class _ServiceRequestTileMoleculeState
+    extends State<ServiceRequestTileMolecule> {
+  _TileAction? _pendingAction;
+
+  bool get _isBillRequest =>
+      widget.request.type == ServiceRequestType.requestCheck;
+  bool get _isAnyBusy => widget.isBusy || widget.isSettling;
+
+  @override
+  void didUpdateWidget(covariant ServiceRequestTileMolecule oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.isBusy && _pendingAction != null) {
+      _pendingAction = null;
+    }
+  }
+
+  void _handleAcknowledge() {
+    setState(() => _pendingAction = _TileAction.acknowledge);
+    widget.onAcknowledge?.call();
+  }
+
+  void _handleComplete() {
+    setState(() => _pendingAction = _TileAction.complete);
+    widget.onComplete?.call();
+  }
+
+  bool _isActionBusy(_TileAction action) {
+    if (!widget.isBusy) return false;
+    return _pendingAction == null || _pendingAction == action;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final request = widget.request;
     final reason = request.reason?.trim();
     final hasReason = reason != null && reason.isNotEmpty;
 
@@ -58,61 +96,46 @@ class ServiceRequestTileMolecule extends StatelessWidget {
         children: [
           Wrap(
             spacing: 8,
-            runSpacing: 6,
+            runSpacing: 12,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: _isBillRequest
-                      ? AppColors.menuAccentLight
-                      : AppColors.menuCanvas,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  HugeIcon(
+                    icon: HugeIcons.strokeRoundedTableRound,
+                    size: 14,
                     color: _isBillRequest
-                        ? AppColors.menuAccent.withValues(alpha: 0.3)
-                        : AppColors.menuBorder,
+                        ? AppColors.menuAccent
+                        : AppColors.menuInk,
                   ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    HugeIcon(
-                      icon: HugeIcons.strokeRoundedTableRound,
-                      size: 14,
+                  const SizedBox(width: 5),
+                  Text(
+                    'Table ${request.tableNumber}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
                       color: _isBillRequest
                           ? AppColors.menuAccent
                           : AppColors.menuInk,
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      'Table ${request.tableNumber}',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: _isBillRequest
-                            ? AppColors.menuAccent
-                            : AppColors.menuInk,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  Spacer(),
+                  ElapsedTimeAtom(
+                    timestamp: request.requestedAt,
+                    referenceTime: widget.referenceTime,
+                  ),
+                ],
               ),
+              const Divider(height: 1, color: AppColors.menuBorder),
               ServiceRequestBadgeAtom(
                 status: request.status,
                 type: request.type,
               ),
-              ElapsedTimeAtom(
-                timestamp: request.requestedAt,
-                referenceTime: referenceTime,
-              ),
             ],
           ),
           if (!_isBillRequest && hasReason) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
@@ -146,21 +169,20 @@ class ServiceRequestTileMolecule extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Guest requested the bill for Table ${request.tableNumber}.',
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.menuMuted,
-              ),
+              style: const TextStyle(fontSize: 13, color: AppColors.menuMuted),
             ),
           ],
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            alignment: WrapAlignment.end,
+            alignment: WrapAlignment.start,
             children: [
               if (request.status == ServiceRequestStatus.pending)
                 OutlinedButton(
-                  onPressed: _isAnyBusy ? null : onAcknowledge,
+                  onPressed: _isAnyBusy || widget.onAcknowledge == null
+                      ? null
+                      : _handleAcknowledge,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.menuInk,
                     side: const BorderSide(color: AppColors.menuBorder),
@@ -172,7 +194,7 @@ class ServiceRequestTileMolecule extends StatelessWidget {
                       vertical: 10,
                     ),
                   ),
-                  child: isBusy
+                  child: _isActionBusy(_TileAction.acknowledge)
                       ? const SizedBox(
                           width: 14,
                           height: 14,
@@ -189,10 +211,12 @@ class ServiceRequestTileMolecule extends StatelessWidget {
               if (request.status == ServiceRequestStatus.pending ||
                   request.status == ServiceRequestStatus.acknowledged)
                 OutlinedButton(
-                  onPressed: _isAnyBusy ? null : onComplete,
+                  onPressed: _isAnyBusy || widget.onComplete == null
+                      ? null
+                      : _handleComplete,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.success,
-                    side: const BorderSide(color: Color(0xFFA5D6A7)),
+                    foregroundColor: AppColors.menuInk,
+                    side: const BorderSide(color: AppColors.menuBorder),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -201,7 +225,7 @@ class ServiceRequestTileMolecule extends StatelessWidget {
                       vertical: 10,
                     ),
                   ),
-                  child: isBusy
+                  child: _isActionBusy(_TileAction.complete)
                       ? const SizedBox(
                           width: 14,
                           height: 14,
@@ -215,10 +239,12 @@ class ServiceRequestTileMolecule extends StatelessWidget {
                           ),
                         ),
                 ),
-              if (_isBillRequest && onSettleTable != null)
+              if (_isBillRequest && widget.onSettleTable != null)
                 FilledButton.icon(
-                  onPressed: _isAnyBusy ? null : onSettleTable,
-                  icon: isSettling
+                  onPressed: _isAnyBusy || !widget.canSettle
+                      ? null
+                      : widget.onSettleTable,
+                  icon: widget.isSettling
                       ? const SizedBox(
                           width: 14,
                           height: 14,
